@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello, World(s)!</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b1021;
+      color: #f4f7ff;
+      text-align: center;
+      padding: 20px;
+    }
+
+    main {
+      max-width: 420px;
+      width: 100%;
+      padding: 32px 24px;
+      border-radius: 20px;
+      background: #141c38;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .planet {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 20px;
+      border-radius: 50%;
+      box-shadow: inset -18px -14px 28px rgba(0, 0, 0, 0.5);
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+
+    p {
+      margin: 0 0 24px;
+      color: #b7c4e6;
+      line-height: 1.5;
+      min-height: 48px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #7cb3ff;
+      color: #081124;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="planet" id="planet"></div>
+    <h1 id="greeting">Hello, Earth!</h1>
+    <p id="fact"></p>
+    <button id="visit-btn" type="button">Visit Next Planet</button>
+  </main>
+
+  <script>
+    const worlds = [
+      { name: "Mercury", color: "#a6a29a", fact: "The smallest planet and closest to the Sun." },
+      { name: "Venus", color: "#e3b26f", fact: "The hottest planet, wrapped in thick golden clouds." },
+      { name: "Earth", color: "#4a90e2", fact: "Our home world, covered in liquid oceans and life." },
+      { name: "Mars", color: "#d65a3c", fact: "The Red Planet, home to the tallest volcano in the solar system." },
+      { name: "Jupiter", color: "#d8a47f", fact: "The largest planet, famous for its Great Red Spot." },
+      { name: "Saturn", color: "#e5cb8b", fact: "A gas giant known for its dazzling icy rings." },
+      { name: "Uranus", color: "#7ad7e0", fact: "An ice giant that rotates almost completely on its side." },
+      { name: "Neptune", color: "#3b66d4", fact: "The farthest major planet, swept by supersonic winds." }
+    ];
+
+    let index = 2; // Start on Earth
+    const planetEl = document.getElementById("planet");
+    const greetingEl = document.getElementById("greeting");
+    const factEl = document.getElementById("fact");
+    const btnEl = document.getElementById("visit-btn");
+
+    function showWorld() {
+      const world = worlds[index];
+      planetEl.style.background = world.color;
+      greetingEl.textContent = `Hello, ${world.name}!`;
+      factEl.textContent = world.fact;
+    }
+
+    btnEl.addEventListener("click", () => {
+      index = (index + 1) % worlds.length;
+      showWorld();
+    });
+
+    showWorld();
+  </script>
+</body>
+</html>
