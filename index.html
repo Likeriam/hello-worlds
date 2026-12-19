@@ -811,52 +811,423 @@
     const canvas = document.getElementById("planet-canvas");
     const ctx = canvas.getContext("2d");
 
+    // =========================================================================
+    // MOTOR PLANETARIO 3D REALISTA (TEXTURAS PROCEDURALES + PROYECCIÓN ESFÉRICA)
+    // =========================================================================
+    const TEX_W = 512;
+    const TEX_H = 256;
+    const SPHERE_SIZE = 228;
+    const textureCache = new Map();
+
+    const sphereCanvas = document.createElement("canvas");
+    sphereCanvas.width = SPHERE_SIZE;
+    sphereCanvas.height = SPHERE_SIZE;
+    const sphereCtx = sphereCanvas.getContext("2d");
+    const sphereImgData = sphereCtx.createImageData(SPHERE_SIZE, SPHERE_SIZE);
+
     // Pre-generate subtle background stars for the realistic viewport
-    const bgStars = Array.from({ length: 75 }, (_, i) => ({
-      x: ((i * 73.13) % 100) / 100,
-      y: ((i * 41.79) % 100) / 100,
-      r: (i % 3 === 0 ? 1.3 : 0.75),
-      a: 0.25 + ((i * 19) % 60) / 100
+    const bgStars = Array.from({ length: 95 }, (_, i) => ({
+      x: ((i * 73.13 + (i % 7) * 3.1) % 100) / 100,
+      y: ((i * 41.79 + (i % 5) * 5.7) % 100) / 100,
+      r: (i % 7 === 0 ? 1.45 : i % 3 === 0 ? 1.0 : 0.65),
+      a: 0.22 + ((i * 19) % 68) / 100,
+      tint: i % 5 === 0 ? "205, 224, 255" : i % 4 === 0 ? "255, 232, 200" : "245, 242, 236"
     }));
 
-    // Proyección esférica 3D -> 2D con escorzo realista en el borde
-    function projectOnSphere(lonDeg, latDeg, viewLon, viewLat, cx, cy, r) {
-      const dlon = lonDeg * DEG - viewLon;
-      const lat = latDeg * DEG;
-      const cosLat = Math.cos(lat);
-      const x3 = cosLat * Math.sin(dlon);
-      const y3 = -Math.sin(lat);
-      const z3 = cosLat * Math.cos(dlon);
-
-      const cosV = Math.cos(viewLat);
-      const sinV = Math.sin(viewLat);
-      const yT = y3 * cosV - z3 * sinV;
-      const zT = y3 * sinV + z3 * cosV;
-
-      if (zT <= -0.05) return null;
-      return {
-        x: cx + x3 * r,
-        y: cy + yT * r,
-        z: Math.max(0.08, zT)
-      };
+    // Fast deterministic 3D value noise (seamless on sphere!)
+    function hash3(x, y, z, seed) {
+      let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647) + Math.imul(seed, 1274126177);
+      n = (n ^ (n >>> 13)) * 1274126177;
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
     }
 
-    function drawSphereBlob(lonDeg, latDeg, rx, ry, color, viewLon, viewLat, cx, cy, r, tilt = 0) {
-      const p = projectOnSphere(lonDeg, latDeg, viewLon, viewLat, cx, cy, r);
-      if (!p) return;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(tilt);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, rx * r * Math.pow(p.z, 0.7), ry * r * Math.pow(p.z, 0.35), 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+    function fade(t) {
+      return t * t * (3 - 2 * t);
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function clamp01(v) {
+      return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+
+    function noise3(x, y, z, seed) {
+      const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+      const xf = fade(x - xi), yf = fade(y - yi), zf = fade(z - zi);
+
+      const c000 = hash3(xi, yi, zi, seed);
+      const c100 = hash3(xi + 1, yi, zi, seed);
+      const c010 = hash3(xi, yi + 1, zi, seed);
+      const c110 = hash3(xi + 1, yi + 1, zi, seed);
+      const c001 = hash3(xi, yi, zi + 1, seed);
+      const c101 = hash3(xi + 1, yi, zi + 1, seed);
+      const c011 = hash3(xi, yi + 1, zi + 1, seed);
+      const c111 = hash3(xi + 1, yi + 1, zi + 1, seed);
+
+      const x00 = lerp(c000, c100, xf);
+      const x10 = lerp(c010, c110, xf);
+      const x01 = lerp(c001, c101, xf);
+      const x11 = lerp(c011, c111, xf);
+      const y0 = lerp(x00, x10, yf);
+      const y1 = lerp(x01, x11, yf);
+      return lerp(y0, y1, zf);
+    }
+
+    function fbm3(x, y, z, octaves, seed) {
+      let val = 0, amp = 0.5, freq = 1, norm = 0;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * noise3(x * freq, y * freq, z * freq, seed + i * 31);
+        norm += amp;
+        amp *= 0.5;
+        freq *= 2.04;
+      }
+      return val / norm;
+    }
+
+    function mixColor(c1, c2, t) {
+      const k = clamp01(t);
+      return [
+        c1[0] + (c2[0] - c1[0]) * k,
+        c1[1] + (c2[1] - c1[1]) * k,
+        c1[2] + (c2[2] - c1[2]) * k
+      ];
+    }
+
+    // Genera y guarda en caché una textura equirectangular 512x256 de alta resolución
+    function getPlanetTexture(planetId) {
+      if (textureCache.has(planetId)) return textureCache.get(planetId);
+
+      const rgb = new Uint8ClampedArray(TEX_W * TEX_H * 4);
+      // Canal extra: para Tierra (especular océano + nubes), para otros (relieve)
+      const extra = new Uint8ClampedArray(TEX_W * TEX_H * 2);
+
+      // Cráteres predefinidos en 3D para Mercurio y Marte
+      const craters = [];
+      if (planetId === "mercury" || planetId === "mars") {
+        const count = planetId === "mercury" ? 42 : 24;
+        const seedBase = planetId === "mercury" ? 17 : 83;
+        for (let i = 0; i < count; i++) {
+          const u = hash3(i, 1, 2, seedBase);
+          const v = hash3(i, 3, 4, seedBase);
+          const lon = u * Math.PI * 2 - Math.PI;
+          const lat = Math.asin(v * 2 - 1);
+          const cl = Math.cos(lat);
+          craters.push({
+            x: cl * Math.sin(lon),
+            y: Math.sin(lat),
+            z: cl * Math.cos(lon),
+            r: (i < 4 ? 0.22 : 0.05) + hash3(i, 5, 6, seedBase) * (i < 4 ? 0.16 : 0.11),
+            brightRay: i < 6 && planetId === "mercury"
+          });
+        }
+      }
+
+      for (let py = 0; py < TEX_H; py++) {
+        const v = (py + 0.5) / TEX_H;
+        const lat = (0.5 - v) * Math.PI; // +PI/2 norte, -PI/2 sur
+        const cosLat = Math.cos(lat);
+        const sinLat = Math.sin(lat);
+        const absLat = Math.abs(lat) / (Math.PI * 0.5);
+
+        for (let px = 0; px < TEX_W; px++) {
+          const u = (px + 0.5) / TEX_W;
+          const lon = (u - 0.5) * Math.PI * 2;
+          const sx = cosLat * Math.sin(lon);
+          const sy = sinLat;
+          const sz = cosLat * Math.cos(lon);
+
+          let col = [128, 128, 128];
+          let specMask = 0;
+          let cloudAlpha = 0;
+
+          if (planetId === "mercury") {
+            const n1 = fbm3(sx * 3.2, sy * 3.2, sz * 3.2, 5, 11);
+            const n2 = fbm3(sx * 9.5, sy * 9.5, sz * 9.5, 3, 29);
+            let h = n1 * 0.72 + n2 * 0.28;
+            let rayBoost = 0;
+
+            for (const c of craters) {
+              const dx = sx - c.x, dy = sy - c.y, dz = sz - c.z;
+              const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+              if (d < c.r * 1.45) {
+                const rn = d / c.r;
+                if (rn < 0.78) {
+                  h -= (1 - rn / 0.78) * 0.26;
+                } else if (rn < 1.15) {
+                  const rim = 1 - Math.abs(rn - 0.94) / 0.21;
+                  h += Math.max(0, rim) * 0.22;
+                }
+                if (c.brightRay && rn > 0.85) {
+                  rayBoost += Math.max(0, 1 - rn / 1.45) * 0.14;
+                }
+              }
+            }
+            const darkRock = [82, 78, 74];
+            const midRock = [148, 143, 136];
+            const lightRock = [208, 203, 194];
+            col = h < 0.5
+              ? mixColor(darkRock, midRock, h * 2)
+              : mixColor(midRock, lightRock, (h - 0.5) * 2 + rayBoost);
+          }
+
+          else if (planetId === "venus") {
+            const warp = fbm3(sx * 2.4, sy * 2.4, sz * 2.4, 4, 41) * 1.4;
+            const chevron = Math.cos(lat * 4.5 + warp * 2.2 + sx * 1.1) * 0.5 + 0.5;
+            const fine = fbm3(sx * 4.2 + warp, sy * 8.5, sz * 4.2 - warp, 5, 53);
+            const t = clamp01(chevron * 0.42 + fine * 0.58 - absLat * 0.12);
+            const deepAmber = [176, 118, 54];
+            const goldCloud = [226, 182, 112];
+            const creamCloud = [248, 232, 192];
+            col = t < 0.52
+              ? mixColor(deepAmber, goldCloud, t / 0.52)
+              : mixColor(goldCloud, creamCloud, (t - 0.52) / 0.48);
+          }
+
+          else if (planetId === "earth") {
+            // Continentes procedurales realistas con perturbación fractal + referencia geográfica
+            const warpX = fbm3(sx * 2.2, sy * 2.2, sz * 2.2, 4, 71) * 0.55;
+            const warpY = fbm3(sx * 2.2 + 4.1, sy * 2.2, sz * 2.2, 4, 79) * 0.55;
+            const baseNoise = fbm3((sx + warpX) * 2.1, (sy + warpY) * 2.1, sz * 2.1, 5, 101);
+            const detail = fbm3(sx * 7.5, sy * 7.5, sz * 7.5, 4, 131);
+
+            // Aproximación suave de masas continentales reales
+            const lonDeg = lon / DEG;
+            const latDeg = lat / DEG;
+            let geoBias = 0;
+            // Norteamérica
+            geoBias += 0.34 * Math.exp(-(((lonDeg + 100) / 36) ** 2 + ((latDeg - 44) / 22) ** 2));
+            // Sudamérica
+            geoBias += 0.34 * Math.exp(-(((lonDeg + 60) / 18) ** 2 + ((latDeg + 16) / 26) ** 2));
+            // África
+            geoBias += 0.36 * Math.exp(-(((lonDeg - 20) / 22) ** 2 + ((latDeg - 4) / 28) ** 2));
+            // Europa / Asia
+            geoBias += 0.38 * Math.exp(-(((lonDeg - 72) / 56) ** 2 + ((latDeg - 48) / 20) ** 2));
+            // Australia
+            geoBias += 0.30 * Math.exp(-(((lonDeg - 134) / 18) ** 2 + ((latDeg + 25) / 13) ** 2));
+            // Groenlandia
+            geoBias += 0.28 * Math.exp(-(((lonDeg + 42) / 14) ** 2 + ((latDeg - 72) / 10) ** 2));
+
+            const elevation = baseNoise * 0.68 + detail * 0.22 + geoBias - 0.52;
+
+            // Polos y glaciares
+            const iceThreshold = 0.80 - detail * 0.08;
+            if (absLat > iceThreshold || (latDeg < -68 && detail > 0.35)) {
+              col = mixColor([220, 236, 248], [248, 252, 255], detail);
+              specMask = 40;
+            } else if (elevation < 0.03) {
+              // Océanos profundos y plataformas costeras turquesa
+              const depth = clamp01((0.03 - elevation) * 6.5);
+              const shallow = [32, 134, 184];
+              const midOcean = [18, 76, 158];
+              const deepOcean = [8, 34, 88];
+              col = depth < 0.35
+                ? mixColor(shallow, midOcean, depth / 0.35)
+                : mixColor(midOcean, deepOcean, (depth - 0.35) / 0.65);
+              specMask = 230;
+            } else {
+              // Biomas terrestres: selva, bosques, desiertos, montañas nevadas
+              const moisture = fbm3(sx * 3.8 + 7, sy * 3.8, sz * 3.8, 4, 157);
+              const aridity = clamp01(1 - Math.abs(absLat - 0.30) * 3.6) * (1 - moisture * 0.65);
+              const lush = [38, 108, 52];
+              const forest = [64, 126, 62];
+              const savanna = [142, 138, 76];
+              const desert = [204, 178, 122];
+              const mountain = [132, 118, 102];
+              const snow = [242, 246, 250];
+
+              col = mixColor(lush, forest, detail);
+              col = mixColor(col, savanna, clamp01(aridity * 1.4));
+              col = mixColor(col, desert, clamp01((aridity - 0.32) * 2.2));
+              if (elevation > 0.24) {
+                col = mixColor(col, mountain, clamp01((elevation - 0.24) * 5));
+              }
+              if (elevation > 0.36) {
+                col = mixColor(col, snow, clamp01((elevation - 0.36) * 7));
+              }
+              specMask = 0;
+            }
+
+            // Capa de nubes atmosférica con ciclones y bandas ecuatoriales
+            const cw = fbm3(sx * 2.6 + 11, sy * 2.6, sz * 2.6, 3, 191) * 0.9;
+            const cNoise = fbm3(sx * 4.2 + cw, sy * 6.2, sz * 4.2 - cw, 5, 211);
+            const cloudBand = Math.max(0, cNoise - 0.49) * 2.4;
+            cloudAlpha = Math.round(clamp01(cloudBand) * 235);
+          }
+
+          else if (planetId === "mars") {
+            const n1 = fbm3(sx * 2.8, sy * 2.8, sz * 2.8, 5, 223);
+            const n2 = fbm3(sx * 8.5, sy * 8.5, sz * 8.5, 4, 241);
+            let h = n1 * 0.72 + n2 * 0.28;
+
+            const lonDeg = lon / DEG;
+            const latDeg = lat / DEG;
+
+            // Valles Marineris (cañón ecuatorial profundo)
+            const vmDist = ((lonDeg + 58) / 28) ** 2 + ((latDeg + 11) / 3.2) ** 2;
+            if (vmDist < 1.3) {
+              h -= (1.3 - vmDist) * 0.28;
+            }
+            // Monte Olimpo (elevación brillante)
+            const omDist = ((lonDeg + 133) / 9) ** 2 + ((latDeg - 18) / 9) ** 2;
+            if (omDist < 1.0) {
+              h += (1.0 - omDist) * 0.22;
+            }
+            // Syrtis Major (planicie basáltica oscura)
+            const smDist = ((lonDeg - 68) / 20) ** 2 + ((latDeg - 10) / 18) ** 2;
+            if (smDist < 1.0) {
+              h -= (1.0 - smDist) * 0.20;
+            }
+
+            for (const c of craters) {
+              const dx = sx - c.x, dy = sy - c.y, dz = sz - c.z;
+              const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+              if (d < c.r * 1.2) {
+                const rn = d / c.r;
+                if (rn < 0.8) h -= (1 - rn / 0.8) * 0.16;
+                else h += Math.max(0, 1 - Math.abs(rn - 0.95) / 0.25) * 0.12;
+              }
+            }
+
+            if (absLat > 0.86 - n2 * 0.05) {
+              col = mixColor([228, 214, 206], [250, 245, 242], n2);
+            } else {
+              const basalt = [104, 46, 28];
+              const rust = [184, 82, 46];
+              const ochre = [226, 134, 84];
+              const dust = [242, 174, 126];
+              col = h < 0.42
+                ? mixColor(basalt, rust, h / 0.42)
+                : h < 0.72
+                  ? mixColor(rust, ochre, (h - 0.42) / 0.30)
+                  : mixColor(ochre, dust, (h - 0.72) / 0.28);
+            }
+          }
+
+          else if (planetId === "jupiter") {
+            // Bandas zonales turbulentas con domain warping
+            const turb = fbm3(sx * 3.5, sy * 8.0, sz * 3.5, 4, 271) * 0.18;
+            const fine = fbm3(sx * 8.0, sy * 16.0, sz * 8.0, 3, 283) * 0.07;
+            const latW = lat + turb + fine;
+            const bandVal =
+              Math.sin(latW * 13.5) * 0.42 +
+              Math.cos(latW * 26.0 + turb * 4) * 0.24 +
+              Math.sin(latW * 6.0) * 0.34;
+
+            const cream = [242, 228, 204];
+            const tan = [212, 174, 132];
+            const rust = [176, 98, 62];
+            const slate = [126, 110, 96];
+
+            const k = clamp01(bandVal * 0.5 + 0.5);
+            col = k < 0.35
+              ? mixColor(rust, tan, k / 0.35)
+              : k < 0.78
+                ? mixColor(tan, cream, (k - 0.35) / 0.43)
+                : mixColor(cream, [250, 242, 228], (k - 0.78) / 0.22);
+
+            if (absLat > 0.72) {
+              col = mixColor(col, slate, clamp01((absLat - 0.72) * 3.2));
+            }
+
+            // Gran Mancha Roja (lon ~25°, lat ~-22°)
+            const lonDeg = lon / DEG;
+            const latDeg = lat / DEG;
+            const dLon = ((lonDeg - 25 + 540) % 360) - 180;
+            const dLat = latDeg + 22;
+            const spotR = Math.sqrt((dLon / 16) ** 2 + (dLat / 9.5) ** 2);
+            if (spotR < 1.25) {
+              const swirl = Math.sin(spotR * 10 + Math.atan2(dLat, dLon) * 2) * 0.5 + 0.5;
+              const spotCol = mixColor([184, 62, 36], [232, 108, 66], swirl * (1 - spotR * 0.5));
+              const blend = clamp01((1.12 - spotR) * 2.8);
+              col = mixColor(col, spotCol, blend);
+            }
+
+            // Óvalos blancos en hemisferio sur
+            const ovalD = Math.sqrt((((lonDeg + 115 + 540) % 360 - 180) / 8) ** 2 + ((latDeg + 34) / 5) ** 2);
+            if (ovalD < 1.0) {
+              col = mixColor(col, [250, 244, 234], (1 - ovalD) * 0.85);
+            }
+          }
+
+          else if (planetId === "saturn") {
+            const turb = fbm3(sx * 2.5, sy * 7.0, sz * 2.5, 4, 311) * 0.08;
+            const latW = lat + turb;
+            const band = Math.sin(latW * 16) * 0.35 + Math.cos(latW * 8.5) * 0.45 + 0.5;
+            const goldDeep = [184, 154, 104];
+            const goldMid = [224, 198, 146];
+            const cream = [245, 232, 198];
+            const polarTeal = [132, 146, 138];
+
+            col = band < 0.5
+              ? mixColor(goldDeep, goldMid, band * 2)
+              : mixColor(goldMid, cream, (band - 0.5) * 2);
+
+            if (absLat > 0.76) {
+              col = mixColor(col, polarTeal, clamp01((absLat - 0.76) * 3.0));
+            }
+          }
+
+          else if (planetId === "uranus") {
+            const subtle = fbm3(sx * 2.8, sy * 5.0, sz * 2.8, 3, 349);
+            const band = Math.sin(lat * 6) * 0.14 + subtle * 0.18;
+            const deepCyan = [96, 192, 206];
+            const midCyan = [152, 224, 232];
+            const polarHaze = [208, 245, 248];
+            col = mixColor(deepCyan, midCyan, clamp01(0.55 + band));
+            if (lat > 0.35) {
+              col = mixColor(col, polarHaze, clamp01((lat - 0.35) * 0.7));
+            }
+          }
+
+          else if (planetId === "neptune") {
+            const turb = fbm3(sx * 3.5, sy * 6.5, sz * 3.5, 4, 389) * 0.14;
+            const band = Math.sin((lat + turb) * 11) * 0.35 + 0.5;
+            const deepBlue = [24, 56, 168];
+            const royalBlue = [54, 106, 224];
+            const azure = [94, 156, 248];
+            col = band < 0.55
+              ? mixColor(deepBlue, royalBlue, band / 0.55)
+              : mixColor(royalBlue, azure, (band - 0.55) / 0.45);
+
+            // Gran Mancha Oscura
+            const lonDeg = lon / DEG;
+            const latDeg = lat / DEG;
+            const dLon = ((lonDeg + 20 + 540) % 360) - 180;
+            const dLat = latDeg + 18;
+            const darkR = Math.sqrt((dLon / 15) ** 2 + (dLat / 8.5) ** 2);
+            if (darkR < 1.1) {
+              col = mixColor(col, [14, 28, 96], clamp01((1.1 - darkR) * 1.4));
+            }
+
+            // Cirros blancos de metano a gran altitud
+            const cirrus = fbm3(sx * 5.5, sy * 16.0, sz * 5.5, 4, 409);
+            if (cirrus > 0.64 && absLat < 0.72) {
+              col = mixColor(col, [225, 244, 255], clamp01((cirrus - 0.64) * 5.5));
+            }
+          }
+
+          const idx4 = (py * TEX_W + px) * 4;
+          rgb[idx4] = col[0];
+          rgb[idx4 + 1] = col[1];
+          rgb[idx4 + 2] = col[2];
+          rgb[idx4 + 3] = 255;
+
+          const idx2 = (py * TEX_W + px) * 2;
+          extra[idx2] = specMask;
+          extra[idx2 + 1] = cloudAlpha;
+        }
+      }
+
+      const result = { rgb, extra };
+      textureCache.set(planetId, result);
+      return result;
     }
 
     function drawStars(w, h) {
       for (const s of bgStars) {
-        ctx.fillStyle = `rgba(245, 240, 232, ${s.a})`;
+        ctx.fillStyle = `rgba(${s.tint}, ${s.a})`;
         ctx.beginPath();
         ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
         ctx.fill();
@@ -864,7 +1235,7 @@
     }
 
     function drawAtmosphereGlow(cx, cy, r, colorInner, colorOuter) {
-      const glow = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.24);
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.90, cx, cy, r * 1.24);
       glow.addColorStop(0, colorInner);
       glow.addColorStop(1, colorOuter);
       ctx.fillStyle = glow;
@@ -873,46 +1244,25 @@
       ctx.fill();
     }
 
-    function drawSphereShading(cx, cy, r, rimColor) {
-      const shade = ctx.createRadialGradient(
-        cx - r * 0.36, cy - r * 0.32, r * 0.12,
-        cx + r * 0.12, cy + r * 0.1, r * 1.18
-      );
-      shade.addColorStop(0, "rgba(255, 252, 245, 0.18)");
-      shade.addColorStop(0.5, "rgba(0, 0, 0, 0)");
-      shade.addColorStop(0.78, "rgba(0, 0, 0, 0.42)");
-      shade.addColorStop(1, "rgba(0, 0, 0, 0.86)");
-      ctx.fillStyle = shade;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (rimColor) {
-        const rim = ctx.createRadialGradient(cx, cy, r * 0.84, cx, cy, r);
-        rim.addColorStop(0, "rgba(0,0,0,0)");
-        rim.addColorStop(1, rimColor);
-        ctx.fillStyle = rim;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
     function drawSaturnRings(cx, cy, r, frontHalf, viewLat) {
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(-0.32);
-      const tiltScale = Math.max(0.16, Math.min(0.48, 0.32 + viewLat * 0.32));
+      ctx.rotate(-0.30);
+      const tiltScale = Math.max(0.16, Math.min(0.48, 0.30 + viewLat * 0.34));
       ctx.scale(1, tiltScale);
 
       const startAngle = frontHalf ? 0 : Math.PI;
       const endAngle = frontHalf ? Math.PI : Math.PI * 2;
 
       const ringBands = [
-        { inner: 1.24, outer: 1.44, color: "rgba(175, 155, 125, 0.30)" },
-        { inner: 1.45, outer: 1.88, color: "rgba(232, 210, 168, 0.78)" },
-        { inner: 1.88, outer: 1.97, color: "rgba(18, 16, 22, 0.65)" },
-        { inner: 1.98, outer: 2.30, color: "rgba(216, 196, 158, 0.58)" }
+        { inner: 1.20, outer: 1.38, color: "rgba(165, 146, 118, 0.24)" }, // Anillo C
+        { inner: 1.39, outer: 1.56, color: "rgba(218, 196, 156, 0.64)" }, // Anillo B int
+        { inner: 1.56, outer: 1.76, color: "rgba(240, 220, 180, 0.84)" }, // Anillo B brillante
+        { inner: 1.76, outer: 1.88, color: "rgba(224, 202, 160, 0.72)" }, // Anillo B ext
+        { inner: 1.88, outer: 1.97, color: "rgba(14, 12, 18, 0.72)" },    // División de Cassini
+        { inner: 1.98, outer: 2.18, color: "rgba(218, 198, 162, 0.62)" }, // Anillo A
+        { inner: 2.18, outer: 2.21, color: "rgba(18, 16, 22, 0.55)" },    // División de Encke
+        { inner: 2.21, outer: 2.32, color: "rgba(206, 188, 154, 0.48)" }  // Borde A
       ];
 
       for (const band of ringBands) {
@@ -925,9 +1275,9 @@
       }
 
       if (!frontHalf) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillStyle = "rgba(0, 0, 0, 0.62)";
         ctx.beginPath();
-        ctx.rect(r * 0.35, -r * 2.35, r * 1.45, r * 2.35);
+        ctx.rect(r * 0.32, -r * 2.36, r * 1.55, r * 2.36);
         ctx.fill();
       }
 
@@ -943,16 +1293,22 @@
       const startAngle = frontHalf ? 0 : Math.PI;
       const endAngle = frontHalf ? Math.PI : Math.PI * 2;
 
-      ctx.strokeStyle = "rgba(190, 238, 245, 0.34)";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(195, 240, 248, 0.34)";
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.55, startAngle, endAngle);
+      ctx.arc(0, 0, r * 1.52, startAngle, endAngle);
       ctx.stroke();
 
-      ctx.strokeStyle = "rgba(160, 220, 235, 0.22)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(165, 225, 238, 0.22)";
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(0, 0, r * 1.75, startAngle, endAngle);
+      ctx.arc(0, 0, r * 1.70, startAngle, endAngle);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(210, 246, 252, 0.26)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.84, startAngle, endAngle);
       ctx.stroke();
 
       ctx.restore();
@@ -968,6 +1324,129 @@
         : `ARRASTRA PARA GIRAR // LON ${lonStr} · LAT ${latStr}`;
     }
 
+    // Ray-cast 3D sobre esfera con iluminación solar, brillo especular y dispersión atmosférica
+    const Lx = -0.54, Ly = -0.32, Lz = 0.778;
+    const HLen = Math.hypot(Lx, Ly, Lz + 1);
+    const Hx = Lx / HLen, Hy = Ly / HLen, Hz = (Lz + 1) / HLen;
+
+    const rimRGB = {
+      mercury: [0, 0, 0, 0],
+      venus: [255, 224, 155, 0.45],
+      earth: [95, 185, 255, 0.68],
+      mars: [242, 138, 96, 0.40],
+      jupiter: [236, 198, 152, 0.28],
+      saturn: [242, 222, 174, 0.28],
+      uranus: [152, 238, 248, 0.48],
+      neptune: [92, 158, 255, 0.58]
+    };
+
+    function renderSphereBuffer(planetId, viewLon, viewLat) {
+      const { rgb, extra } = getPlanetTexture(planetId);
+      const out = sphereImgData.data;
+      const half = SPHERE_SIZE * 0.5;
+      const R = half - 2;
+      const invR = 1 / R;
+      const cosLon = Math.cos(viewLon), sinLon = Math.sin(viewLon);
+      const cosLat = Math.cos(viewLat), sinLat = Math.sin(viewLat);
+      const invTwoPi = 1 / (Math.PI * 2);
+      const invPi = 1 / Math.PI;
+      const rim = rimRGB[planetId];
+      const isEarth = planetId === "earth";
+      const cloudOffsetU = (cloudDrift / 360) % 1;
+
+      for (let py = 0; py < SPHERE_SIZE; py++) {
+        const ny = (py + 0.5 - half) * invR;
+        const ny2 = ny * ny;
+
+        for (let px = 0; px < SPHERE_SIZE; px++) {
+          const outIdx = (py * SPHERE_SIZE + px) * 4;
+          const nx = (px + 0.5 - half) * invR;
+          const d2 = nx * nx + ny2;
+
+          if (d2 >= 1) {
+            out[outIdx + 3] = 0;
+            continue;
+          }
+
+          const nz = Math.sqrt(1 - d2);
+
+          // Rotación esférica 3D
+          const ry = ny * cosLat - nz * sinLat;
+          const rz1 = ny * sinLat + nz * cosLat;
+          const rx = nx * cosLon + rz1 * sinLon;
+          const rz = -nx * sinLon + rz1 * cosLon;
+
+          const negRy = -ry;
+          const lat = Math.asin(negRy < -1 ? -1 : negRy > 1 ? 1 : negRy);
+          const lon = Math.atan2(rx, rz);
+
+          let u = lon * invTwoPi + 0.5;
+          if (u < 0) u += 1;
+          else if (u >= 1) u -= 1;
+          const v = 0.5 - lat * invPi;
+
+          const tx = Math.min(TEX_W - 1, (u * TEX_W) | 0);
+          const ty = Math.min(TEX_H - 1, Math.max(0, (v * TEX_H) | 0));
+          const tIdx4 = (ty * TEX_W + tx) * 4;
+          const tIdx2 = (ty * TEX_W + tx) * 2;
+
+          let rC = rgb[tIdx4];
+          let gC = rgb[tIdx4 + 1];
+          let bC = rgb[tIdx4 + 2];
+
+          const ndotl = nx * Lx + ny * Ly + nz * Lz;
+          const light = ndotl > 0 ? Math.pow(ndotl, 0.82) * 1.06 + 0.04 : 0.04;
+
+          if (isEarth) {
+            // Brillo especular solar sobre océanos
+            const specMask = extra[tIdx2];
+            if (specMask > 100 && ndotl > 0) {
+              const ndoth = nx * Hx + ny * Hy + nz * Hz;
+              if (ndoth > 0) {
+                const spec = Math.pow(ndoth, 28) * (specMask / 255) * 95;
+                rC += spec;
+                gC += spec * 0.96;
+                bC += spec * 0.88;
+              }
+            }
+            // Capa de nubes desplazándose independientemente
+            let cu = u + cloudOffsetU;
+            if (cu >= 1) cu -= 1;
+            const ctxX = Math.min(TEX_W - 1, (cu * TEX_W) | 0);
+            const cAlpha = extra[(ty * TEX_W + ctxX) * 2 + 1] / 255;
+            if (cAlpha > 0.01) {
+              rC = rC * (1 - cAlpha) + 250 * cAlpha;
+              gC = gC * (1 - cAlpha) + 252 * cAlpha;
+              bC = bC * (1 - cAlpha) + 255 * cAlpha;
+            }
+          }
+
+          rC *= light;
+          gC *= light;
+          bC *= light;
+
+          // Dispersión atmosférica Fresnel en el horizonte iluminado
+          if (rim[3] > 0) {
+            const fresnel = Math.pow(1 - nz, 3.1) * Math.max(0.12, ndotl + 0.32) * rim[3];
+            rC += rim[0] * fresnel;
+            gC += rim[1] * fresnel;
+            bC += rim[2] * fresnel;
+          }
+
+          // Antialiasing suave en el borde de la esfera
+          const dist = Math.sqrt(d2);
+          const edgeAlpha = dist > 1 - 1.6 * invR ? clamp01((1 - dist) / (1.6 * invR)) : 1;
+
+          out[outIdx] = rC > 255 ? 255 : rC;
+          out[outIdx + 1] = gC > 255 ? 255 : gC;
+          out[outIdx + 2] = bC > 255 ? 255 : bC;
+          out[outIdx + 3] = (edgeAlpha * 255) | 0;
+        }
+      }
+
+      sphereCtx.putImageData(sphereImgData, 0, 0);
+    }
+
     function drawRealisticPlanet(planetId, viewLon, viewLat) {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -980,256 +1459,33 @@
       }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.clearRect(0, 0, w, h);
 
       drawStars(w, h);
 
       const cx = w / 2;
       const cy = h / 2;
-      const r = planetId === "saturn" ? Math.min(w, h) * 0.27 : Math.min(w, h) * 0.35;
+      const r = planetId === "saturn" ? Math.min(w, h) * 0.27 : Math.min(w, h) * 0.37;
 
       if (planetId === "saturn") drawSaturnRings(cx, cy, r, false, viewLat);
       if (planetId === "uranus") drawUranusRings(cx, cy, r, false, viewLat);
 
       const glows = {
-        mercury: ["rgba(180,175,165,0.10)", "rgba(0,0,0,0)"],
+        mercury: ["rgba(180,175,165,0.08)", "rgba(0,0,0,0)"],
         venus: ["rgba(248,205,130,0.34)", "rgba(248,205,130,0)"],
-        earth: ["rgba(85,175,255,0.42)", "rgba(85,175,255,0)"],
+        earth: ["rgba(85,175,255,0.44)", "rgba(85,175,255,0)"],
         mars: ["rgba(235,120,82,0.28)", "rgba(235,120,82,0)"],
-        jupiter: ["rgba(225,180,130,0.24)", "rgba(225,180,130,0)"],
-        saturn: ["rgba(235,212,158,0.22)", "rgba(235,212,158,0)"],
+        jupiter: ["rgba(225,180,130,0.22)", "rgba(225,180,130,0)"],
+        saturn: ["rgba(235,212,158,0.20)", "rgba(235,212,158,0)"],
         uranus: ["rgba(128,228,238,0.34)", "rgba(128,228,238,0)"],
         neptune: ["rgba(68,125,255,0.42)", "rgba(68,125,255,0)"]
       };
       drawAtmosphereGlow(cx, cy, r, glows[planetId][0], glows[planetId][1]);
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.clip();
-
-      if (planetId === "mercury") {
-        const base = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r * 1.1);
-        base.addColorStop(0, "#cbc6be");
-        base.addColorStop(0.55, "#948f87");
-        base.addColorStop(1, "#55514b");
-        ctx.fillStyle = base;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        // 360° Crater map (Caloris Basin + scattered impact craters)
-        const craters = [
-          [-140, 28, 0.24], [-90, -18, 0.14], [-40, 12, 0.18], [-15, -35, 0.12],
-          [20, 22, 0.16], [55, -14, 0.21], [95, 34, 0.13], [130, -28, 0.19],
-          [165, 8, 0.15], [-165, -42, 0.11], [10, 52, 0.12], [-70, 48, 0.10],
-          [75, -52, 0.11], [-115, 6, 0.12], [145, 42, 0.10]
-        ];
-        for (const [lon, lat, cr] of craters) {
-          const p = projectOnSphere(lon, lat, viewLon, viewLat, cx, cy, r);
-          if (!p) continue;
-          const rx = cr * r * Math.pow(p.z, 0.72);
-          const ry = cr * r * Math.pow(p.z, 0.42);
-          ctx.fillStyle = "rgba(56, 52, 47, 0.48)";
-          ctx.beginPath();
-          ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(232, 226, 216, 0.36)";
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.ellipse(p.x + 1, p.y + 1, rx * 0.92, ry * 0.92, 0, -0.5, 2.2);
-          ctx.stroke();
-        }
-        drawSphereShading(cx, cy, r, null);
-      }
-
-      if (planetId === "venus") {
-        const base = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-        base.addColorStop(0, "#f3dfb2");
-        base.addColorStop(0.28, "#e3bc78");
-        base.addColorStop(0.55, "#d49e56");
-        base.addColorStop(0.8, "#e6c382");
-        base.addColorStop(1, "#c8904a");
-        ctx.fillStyle = base;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        const swirls = [
-          [-150, 20, 0.42, 0.14, "rgba(255,244,214,0.28)"],
-          [-80, -15, 0.48, 0.16, "rgba(165,108,42,0.22)"],
-          [-10, 32, 0.45, 0.14, "rgba(255,244,214,0.26)"],
-          [55, -24, 0.50, 0.18, "rgba(165,108,42,0.24)"],
-          [120, 12, 0.44, 0.15, "rgba(255,244,214,0.28)"],
-          [175, -30, 0.40, 0.14, "rgba(165,108,42,0.20)"]
-        ];
-        for (const [lon, lat, rx, ry, col] of swirls) {
-          drawSphereBlob(lon, lat, rx, ry, col, viewLon, viewLat, cx, cy, r, -0.18);
-        }
-        drawSphereShading(cx, cy, r, "rgba(255, 224, 160, 0.38)");
-      }
-
-      if (planetId === "earth") {
-        const ocean = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.3, r * 0.08, cx, cy, r * 1.15);
-        ocean.addColorStop(0, "#2f86e6");
-        ocean.addColorStop(0.45, "#1958b3");
-        ocean.addColorStop(1, "#092352");
-        ctx.fillStyle = ocean;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        // 360° Continents (Americas, Africa/Europe, Asia, Australia, Greenland, Poles)
-        const continents = [
-          // Norteamérica
-          [-100, 42, 0.28, 0.20, "#3f8f54", -0.2],
-          [-92, 22, 0.13, 0.14, "#5d9954", 0.3],
-          // Sudamérica
-          [-60, -16, 0.16, 0.26, "#3b874e", 0.2],
-          [-68, -40, 0.08, 0.14, "#6b8e58", 0.15],
-          // Groenlandia
-          [-42, 70, 0.14, 0.10, "#e6f2fa", -0.1],
-          // Europa
-          [18, 50, 0.20, 0.13, "#479156", 0.1],
-          // África (Sahara + zona verde)
-          [18, 22, 0.22, 0.14, "#c7ad70", 0.05],
-          [22, -6, 0.17, 0.22, "#3f874f", -0.08],
-          // Asia
-          [85, 48, 0.38, 0.22, "#4b8c52", 0.08],
-          [102, 24, 0.20, 0.16, "#5c9956", -0.12],
-          [54, 24, 0.14, 0.12, "#c8ad74", 0.2],
-          // Australia
-          [134, -25, 0.17, 0.13, "#b87f4f", -0.1],
-          // Polos
-          [0, 86, 0.45, 0.14, "rgba(242,249,255,0.88)", 0],
-          [0, -86, 0.50, 0.15, "rgba(242,249,255,0.88)", 0]
-        ];
-        for (const [lon, lat, rx, ry, col, tilt] of continents) {
-          drawSphereBlob(lon, lat, rx, ry, col, viewLon, viewLat, cx, cy, r, tilt);
-        }
-
-        // Drifting cloud layer
-        const clouds = [
-          [-130, 30, 0.30, 0.07], [-45, 10, 0.34, 0.08], [30, -25, 0.32, 0.07],
-          [110, 38, 0.35, 0.07], [160, -10, 0.28, 0.06], [-80, -45, 0.36, 0.07]
-        ];
-        for (const [lon, lat, rx, ry] of clouds) {
-          drawSphereBlob(lon + cloudDrift, lat, rx, ry, "rgba(255,255,255,0.42)", viewLon, viewLat, cx, cy, r, -0.1);
-        }
-
-        drawSphereShading(cx, cy, r, "rgba(115, 195, 255, 0.52)");
-      }
-
-      if (planetId === "mars") {
-        const base = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r * 1.15);
-        base.addColorStop(0, "#e58458");
-        base.addColorStop(0.55, "#c04d2c");
-        base.addColorStop(1, "#6b2312");
-        ctx.fillStyle = base;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        // 360° Martian surface (Tharsis / Olympus Mons, Valles Marineris, Syrtis Major, Hellas, Poles)
-        drawSphereBlob(-133, 18, 0.16, 0.16, "rgba(242, 162, 118, 0.45)", viewLon, viewLat, cx, cy, r); // Olympus Mons
-        drawSphereBlob(-105, -2, 0.22, 0.18, "rgba(218, 125, 82, 0.35)", viewLon, viewLat, cx, cy, r); // Tharsis
-        drawSphereBlob(-60, -12, 0.34, 0.06, "rgba(70, 22, 12, 0.62)", viewLon, viewLat, cx, cy, r, 0.1); // Valles Marineris
-        drawSphereBlob(68, 10, 0.24, 0.22, "rgba(82, 30, 18, 0.48)", viewLon, viewLat, cx, cy, r, -0.2); // Syrtis Major
-        drawSphereBlob(70, -42, 0.22, 0.16, "rgba(235, 152, 110, 0.42)", viewLon, viewLat, cx, cy, r); // Hellas Basin
-        drawSphereBlob(165, -18, 0.28, 0.15, "rgba(88, 32, 18, 0.40)", viewLon, viewLat, cx, cy, r, 0.15);
-        drawSphereBlob(0, 86, 0.34, 0.11, "rgba(248, 240, 236, 0.82)", viewLon, viewLat, cx, cy, r); // North Pole
-        drawSphereBlob(0, -86, 0.24, 0.09, "rgba(248, 240, 236, 0.72)", viewLon, viewLat, cx, cy, r); // South Pole
-
-        drawSphereShading(cx, cy, r, "rgba(245, 148, 105, 0.34)");
-      }
-
-      if (planetId === "jupiter") {
-        const yShift = viewLat * r * 0.45;
-        const bands = [
-          { y: -1.15, h: 0.30, c: "#b59a7a" },
-          { y: -0.85, h: 0.20, c: "#e6d2b5" },
-          { y: -0.65, h: 0.22, c: "#b87449" },
-          { y: -0.43, h: 0.24, c: "#f0dfc4" },
-          { y: -0.19, h: 0.26, c: "#c98558" },
-          { y: 0.07, h: 0.20, c: "#ebd7ba" },
-          { y: 0.27, h: 0.24, c: "#a85f3b" },
-          { y: 0.51, h: 0.22, c: "#dec7a8" },
-          { y: 0.73, h: 0.45, c: "#8f7a68" }
-        ];
-        for (const b of bands) {
-          ctx.fillStyle = b.c;
-          ctx.fillRect(cx - r, cy + b.y * r + yShift, r * 2, b.h * r + 1);
-        }
-
-        // Great Red Spot at lon 25°, lat -22°
-        const grs = projectOnSphere(25, -22, viewLon, viewLat, cx, cy, r);
-        if (grs) {
-          const rx = r * 0.24 * Math.pow(grs.z, 0.7);
-          const ry = r * 0.14 * Math.pow(grs.z, 0.4);
-          const g = ctx.createRadialGradient(grs.x, grs.y, 2, grs.x, grs.y, rx);
-          g.addColorStop(0, "#df603a");
-          g.addColorStop(0.65, "#b34427");
-          g.addColorStop(1, "rgba(235, 210, 180, 0.35)");
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.ellipse(grs.x, grs.y, rx, ry, -0.05, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // White storm ovals & eddies around the full 360°
-        drawSphereBlob(-120, -34, 0.11, 0.07, "rgba(255,248,238,0.65)", viewLon, viewLat, cx, cy, r);
-        drawSphereBlob(-55, 16, 0.14, 0.06, "rgba(130,80,52,0.45)", viewLon, viewLat, cx, cy, r);
-        drawSphereBlob(140, 22, 0.12, 0.07, "rgba(255,245,230,0.55)", viewLon, viewLat, cx, cy, r);
-        drawSphereBlob(175, -18, 0.16, 0.07, "rgba(155,75,45,0.45)", viewLon, viewLat, cx, cy, r);
-
-        drawSphereShading(cx, cy, r, "rgba(235, 198, 152, 0.26)");
-      }
-
-      if (planetId === "saturn") {
-        const yShift = viewLat * r * 0.35;
-        const satGrad = ctx.createLinearGradient(cx, cy - r + yShift, cx, cy + r + yShift);
-        satGrad.addColorStop(0, "#c8b388");
-        satGrad.addColorStop(0.22, "#ebd8ad");
-        satGrad.addColorStop(0.45, "#d8bd86");
-        satGrad.addColorStop(0.68, "#efe0ba");
-        satGrad.addColorStop(0.86, "#c8ae7a");
-        satGrad.addColorStop(1, "#9c8762");
-        ctx.fillStyle = satGrad;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        // Subtle atmospheric storm & polar tone
-        drawSphereBlob(40, 28, 0.18, 0.07, "rgba(255,248,225,0.32)", viewLon, viewLat, cx, cy, r);
-        drawSphereBlob(-110, -18, 0.22, 0.07, "rgba(175,148,100,0.28)", viewLon, viewLat, cx, cy, r);
-        drawSphereBlob(0, 86, 0.32, 0.12, "rgba(132,148,142,0.35)", viewLon, viewLat, cx, cy, r);
-
-        drawSphereShading(cx, cy, r, "rgba(242, 222, 175, 0.26)");
-      }
-
-      if (planetId === "uranus") {
-        const uGrad = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.28, r * 0.1, cx, cy, r * 1.15);
-        uGrad.addColorStop(0, "#cbf7fa");
-        uGrad.addColorStop(0.55, "#7ed7e0");
-        uGrad.addColorStop(1, "#358c99");
-        ctx.fillStyle = uGrad;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        drawSphereBlob(30, 15, 0.35, 0.22, "rgba(225,252,255,0.24)", viewLon, viewLat, cx, cy, r);
-        drawSphereBlob(-130, -20, 0.30, 0.18, "rgba(195,245,250,0.22)", viewLon, viewLat, cx, cy, r);
-
-        drawSphereShading(cx, cy, r, "rgba(160, 240, 248, 0.42)");
-      }
-
-      if (planetId === "neptune") {
-        const nGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.28, r * 0.1, cx, cy, r * 1.15);
-        nGrad.addColorStop(0, "#5a96ff");
-        nGrad.addColorStop(0.5, "#2b59d6");
-        nGrad.addColorStop(1, "#10216b");
-        ctx.fillStyle = nGrad;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-        // Great Dark Spot & Scooter clouds around 360°
-        drawSphereBlob(-20, -18, 0.22, 0.12, "rgba(14, 28, 92, 0.58)", viewLon, viewLat, cx, cy, r, -0.06);
-        drawSphereBlob(-8, -26, 0.16, 0.04, "rgba(225, 244, 255, 0.65)", viewLon, viewLat, cx, cy, r, -0.05);
-        drawSphereBlob(95, 22, 0.26, 0.05, "rgba(215, 238, 255, 0.52)", viewLon, viewLat, cx, cy, r, 0.08);
-        drawSphereBlob(-145, 14, 0.20, 0.10, "rgba(18, 36, 110, 0.48)", viewLon, viewLat, cx, cy, r);
-        drawSphereBlob(165, -32, 0.24, 0.04, "rgba(220, 242, 255, 0.50)", viewLon, viewLat, cx, cy, r, -0.08);
-
-        drawSphereShading(cx, cy, r, "rgba(105, 165, 255, 0.48)");
-      }
-
-      ctx.restore();
+      renderSphereBuffer(planetId, viewLon, viewLat);
+      ctx.drawImage(sphereCanvas, cx - r, cy - r, r * 2, r * 2);
 
       if (planetId === "saturn") drawSaturnRings(cx, cy, r, true, viewLat);
       if (planetId === "uranus") drawUranusRings(cx, cy, r, true, viewLat);
