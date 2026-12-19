@@ -4,8 +4,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>¡Hola, Mundo(s)!</title>
+  <title>TVA // ¡Hola, Mundo(s)!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Press+Start+2P&display=swap"
+    rel="stylesheet" />
   <style>
+    :root {
+      --tva-bg: #140e0a;
+      --tva-panel: #1f1610;
+      --tva-panel-2: #2a1d14;
+      --tva-orange: #ff7b1c;
+      --tva-amber: #f5a623;
+      --tva-cream: #f4e6c8;
+      --tva-muted: #bda684;
+      --tva-line: #5a3c24;
+      --tva-red: #d94a2b;
+      --pixel-font: "Press Start 2P", "Courier New", monospace;
+      --mono-font: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
     * {
       box-sizing: border-box;
     }
@@ -13,24 +32,231 @@
     body {
       margin: 0;
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0b1021;
-      color: #f4f7ff;
+      background:
+        radial-gradient(circle at 50% 0%, #2d1c10 0%, var(--tva-bg) 68%),
+        var(--tva-bg);
+      color: var(--tva-cream);
+      font-family: var(--mono-font);
       padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .app {
-      max-width: 760px;
+    /* Pixel-art stepped border helper (ONLY for TVA UI chrome, never for planets) */
+    .pixel-box {
+      border: 3px solid var(--tva-orange);
+      box-shadow:
+        0 0 0 3px var(--tva-bg),
+        0 0 0 6px var(--tva-line),
+        8px 8px 0 0 rgba(0, 0, 0, 0.55);
+    }
+
+    .pixel-title {
+      font-family: var(--pixel-font);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.45;
+      text-shadow: 3px 3px 0 #000000;
+    }
+
+    /* Subtle retro CRT scanlines ONLY on landing & headers */
+    .tva-scanlines {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tva-scanlines::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(to bottom,
+          rgba(255, 168, 76, 0.04) 0px,
+          rgba(255, 168, 76, 0.04) 2px,
+          transparent 2px,
+          transparent 4px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= LANDING PAGE (PIXEL ART + TVA) ================= */
+    .landing {
       width: 100%;
+      max-width: 760px;
+      background: var(--tva-panel);
+      padding: 36px 28px 32px;
+      text-align: center;
+    }
+
+    .tva-top-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      border-bottom: 3px dashed var(--tva-line);
+      font-size: 11px;
+      color: var(--tva-amber);
+      text-transform: uppercase;
+    }
+
+    .pixel-art-scene {
+      margin: 0 auto 22px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .pixel-art-scene svg {
+      width: 280px;
+      height: 104px;
+      image-rendering: pixelated;
+    }
+
+    .landing h1 {
+      margin: 0 0 14px;
+      font-size: clamp(1.3rem, 3.8vw, 2rem);
+      color: var(--tva-orange);
+    }
+
+    .landing-sub {
+      margin: 0 auto 22px;
+      max-width: 560px;
+      color: var(--tva-cream);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .tva-meta-grid {
       display: grid;
-      grid-template-columns: 220px 1fr;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 0 auto 28px;
+      max-width: 600px;
+    }
+
+    .tva-meta-cell {
+      background: var(--tva-panel-2);
+      border: 2px solid var(--tva-line);
+      padding: 10px 8px;
+    }
+
+    .tva-meta-cell span {
+      display: block;
+      font-size: 10px;
+      color: var(--tva-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .tva-meta-cell strong {
+      font-family: var(--pixel-font);
+      font-size: 10px;
+      color: var(--tva-amber);
+    }
+
+    .pixel-btn {
+      appearance: none;
+      font-family: var(--pixel-font);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      padding: 15px 24px;
+      background: var(--tva-orange);
+      color: #140c06;
+      border: 3px solid var(--tva-cream);
+      box-shadow: 4px 4px 0 #000000;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .pixel-btn:hover {
+      background: var(--tva-amber);
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 #000000;
+    }
+
+    .pixel-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #000000;
+    }
+
+    .pixel-btn.secondary {
+      background: var(--tva-panel-2);
+      color: var(--tva-amber);
+      border-color: var(--tva-line);
+      font-size: 0.65rem;
+      padding: 9px 14px;
+    }
+
+    .pixel-btn.secondary:hover {
+      border-color: var(--tva-orange);
+      color: var(--tva-cream);
+    }
+
+    /* ================= EXPLORER VIEW ================= */
+    .explorer {
+      width: 100%;
+      max-width: 1020px;
+      background: var(--tva-panel);
+      padding: 22px;
+    }
+
+    .explorer-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      background: var(--tva-panel-2);
+      border: 2px solid var(--tva-line);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tva-stamp {
+      font-family: var(--pixel-font);
+      font-size: 0.7rem;
+      padding: 6px 10px;
+      background: var(--tva-orange);
+      color: #160d07;
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    .header-title {
+      font-size: 0.85rem;
+      color: var(--tva-cream);
+      margin: 0;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 245px 1fr;
       gap: 20px;
-      padding: 24px;
-      border-radius: 20px;
-      background: #141c38;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      align-items: start;
+    }
+
+    /* Planet List */
+    .sidebar {
+      background: var(--tva-panel-2);
+      border: 2px solid var(--tva-line);
+      padding: 14px;
+    }
+
+    .sidebar-title {
+      margin: 0 0 12px;
+      font-size: 0.68rem;
+      color: var(--tva-amber);
+      padding-bottom: 8px;
+      border-bottom: 2px dashed var(--tva-line);
     }
 
     .planet-list {
@@ -49,26 +275,26 @@
       justify-content: space-between;
       gap: 10px;
       padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.04);
-      color: #d6e0fa;
-      font-family: inherit;
-      font-size: 0.95rem;
+      border: 2px solid var(--tva-line);
+      background: rgba(20, 14, 10, 0.72);
+      color: var(--tva-cream);
+      font-family: var(--mono-font);
+      font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
     .planet-item:hover {
-      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--tva-amber);
+      background: rgba(255, 123, 28, 0.12);
     }
 
     .planet-item.active {
-      background: rgba(124, 179, 255, 0.18);
-      border-color: #7cb3ff;
-      color: #ffffff;
+      border-color: var(--tva-orange);
+      background: rgba(255, 123, 28, 0.22);
+      box-shadow: inset 4px 0 0 var(--tva-orange);
     }
 
     .planet-label {
@@ -78,63 +304,148 @@
     }
 
     .dot {
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       flex-shrink: 0;
+      box-shadow: inset -3px -2px 4px rgba(0, 0, 0, 0.55);
     }
 
-    .moon-count {
-      font-size: 0.78rem;
-      font-weight: 500;
-      color: #96a8d6;
+    .moon-badge {
+      font-size: 0.74rem;
+      color: var(--tva-muted);
     }
 
+    /* Main Detail Panel */
     .detail {
+      background: var(--tva-panel-2);
+      border: 2px solid var(--tva-line);
+      padding: 22px;
       display: flex;
       flex-direction: column;
+      gap: 18px;
+    }
+
+    .detail-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      border-bottom: 2px dashed var(--tva-line);
+      padding-bottom: 12px;
+    }
+
+    .detail-top h2 {
+      margin: 0;
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+      color: var(--tva-orange);
+    }
+
+    .case-code {
+      font-size: 0.78rem;
+      color: var(--tva-amber);
+      background: rgba(255, 123, 28, 0.12);
+      border: 1px solid var(--tva-line);
+      padding: 4px 8px;
+    }
+
+    /* Realistic Planet Viewport: EXPLICITLY NO PIXEL ART, SMOOTH ANTI-ALIASED SPACE */
+    .planet-viewport {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 78% 22%, rgba(255, 244, 224, 0.08), transparent 45%),
+        radial-gradient(circle at 50% 50%, #0a1020 0%, #04060d 72%, #020308 100%);
+      border: 2px solid var(--tva-line);
+      display: flex;
       align-items: center;
-      text-align: center;
-      padding: 12px 16px;
+      justify-content: center;
+      overflow: hidden;
     }
 
-    .planet {
-      width: 120px;
-      height: 120px;
-      margin-bottom: 18px;
-      border-radius: 50%;
-      box-shadow: inset -18px -14px 28px rgba(0, 0, 0, 0.5);
-      transition: background 0.3s ease;
+    #planet-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: auto;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
     }
 
-    h1 {
-      margin: 0 0 8px;
-      font-size: 2rem;
+    #planet-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    .viewport-tag {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      font-size: 0.72rem;
+      color: rgba(244, 230, 200, 0.78);
+      background: rgba(12, 9, 7, 0.68);
+      padding: 3px 8px;
+      border: 1px solid rgba(245, 166, 35, 0.28);
+      pointer-events: none;
+    }
+
+    .viewport-hint {
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      font-size: 0.7rem;
+      color: rgba(245, 166, 35, 0.85);
+      background: rgba(12, 9, 7, 0.68);
+      padding: 3px 8px;
+      border: 1px solid rgba(245, 166, 35, 0.28);
+      pointer-events: none;
     }
 
     .fact {
-      margin: 0 0 20px;
-      color: #b7c4e6;
-      line-height: 1.5;
-      max-width: 400px;
+      margin: 0;
+      color: var(--tva-cream);
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: rgba(20, 14, 10, 0.72);
+      border: 1px solid var(--tva-line);
+      padding: 10px;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--tva-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--tva-cream);
     }
 
     .moons-box {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
+      background: rgba(20, 14, 10, 0.72);
+      border: 2px solid var(--tva-line);
       padding: 14px 16px;
-      margin-bottom: 22px;
-      text-align: left;
     }
 
     .moons-title {
-      margin: 0 0 10px;
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #96a8d6;
+      margin: 0 0 12px;
+      font-size: 0.7rem;
+      color: var(--tva-amber);
     }
 
     .moons-list {
@@ -147,37 +458,32 @@
     }
 
     .moon-chip {
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(124, 179, 255, 0.14);
-      border: 1px solid rgba(124, 179, 255, 0.3);
-      font-size: 0.88rem;
-      color: #eef4ff;
+      padding: 6px 11px;
+      background: rgba(255, 123, 28, 0.14);
+      border: 1px solid var(--tva-orange);
+      font-size: 0.84rem;
+      color: var(--tva-cream);
+    }
+
+    .moon-chip small {
+      color: var(--tva-muted);
+      margin-left: 4px;
     }
 
     .no-moons {
-      margin: 0;
-      font-size: 0.92rem;
-      color: #8f9ec4;
+      color: var(--tva-muted);
+      font-size: 0.9rem;
     }
 
-    .visit-btn {
-      border: none;
-      border-radius: 999px;
-      padding: 12px 24px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      background: #7cb3ff;
-      color: #081124;
+    .detail-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
     }
 
-    .visit-btn:hover {
-      filter: brightness(1.08);
-    }
-
-    @media (max-width: 640px) {
-      .app {
+    @media (max-width: 780px) {
+      .layout {
         grid-template-columns: 1fr;
       }
 
@@ -185,96 +491,807 @@
         display: grid;
         grid-template-columns: repeat(2, 1fr);
       }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .tva-meta-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 
 <body>
-  <main class="app">
-    <ul class="planet-list" id="planet-list" aria-label="Lista de planetas"></ul>
+  <!-- ================= LANDING PAGE (PIXEL ART + TVA) ================= -->
+  <section class="landing pixel-box tva-scanlines" id="landing-view">
+    <div class="tva-top-strip">
+      <span>AUTORIDAD DE VARIACIÓN TEMPORAL</span>
+      <span>TEMPAD v4.2 // RAMA SOL-616</span>
+    </div>
 
-    <section class="detail">
-      <div class="planet" id="planet"></div>
-      <h1 id="greeting">¡Hola, Tierra!</h1>
-      <p class="fact" id="fact"></p>
+    <div class="pixel-art-scene" aria-hidden="true">
+      <!-- Pixel-art TVA Emblem & Sacred Timeline -->
+      <svg viewBox="0 0 70 26" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+        <!-- Background frame -->
+        <rect x="0" y="0" width="70" height="26" fill="#1b120c" />
+        <rect x="1" y="1" width="68" height="24" fill="none" stroke="#5a3c24" stroke-width="1" />
+        <!-- Pixel stars -->
+        <rect x="5" y="4" width="1" height="1" fill="#f4e6c8" />
+        <rect x="12" y="7" width="1" height="1" fill="#f5a623" />
+        <rect x="58" y="5" width="1" height="1" fill="#f4e6c8" />
+        <rect x="63" y="9" width="1" height="1" fill="#ff7b1c" />
+        <rect x="9" y="20" width="1" height="1" fill="#f4e6c8" />
+        <rect x="60" y="20" width="1" height="1" fill="#f5a623" />
+        <!-- Sacred Timeline pixel wave -->
+        <rect x="3" y="13" width="64" height="2" fill="#ff7b1c" />
+        <rect x="6" y="12" width="58" height="1" fill="#f5a623" />
+        <!-- Branching timeline pixels -->
+        <rect x="18" y="11" width="3" height="1" fill="#d94a2b" />
+        <rect x="21" y="10" width="4" height="1" fill="#d94a2b" />
+        <rect x="46" y="15" width="3" height="1" fill="#d94a2b" />
+        <rect x="49" y="16" width="5" height="1" fill="#d94a2b" />
+        <!-- Central Pixel TVA Shield / Clock -->
+        <rect x="25" y="5" width="20" height="16" fill="#2a1d14" />
+        <rect x="25" y="5" width="20" height="1" fill="#f4e6c8" />
+        <rect x="25" y="20" width="20" height="1" fill="#f4e6c8" />
+        <rect x="25" y="5" width="1" height="16" fill="#f4e6c8" />
+        <rect x="44" y="5" width="1" height="16" fill="#f4e6c8" />
+        <!-- Pixel letters T V A -->
+        <!-- T -->
+        <rect x="28" y="9" width="5" height="1" fill="#ff7b1c" />
+        <rect x="30" y="10" width="1" height="7" fill="#ff7b1c" />
+        <!-- V -->
+        <rect x="34" y="9" width="1" height="5" fill="#f5a623" />
+        <rect x="36" y="9" width="1" height="5" fill="#f5a623" />
+        <rect x="35" y="14" width="1" height="3" fill="#f5a623" />
+        <!-- A -->
+        <rect x="39" y="9" width="3" height="1" fill="#ff7b1c" />
+        <rect x="38" y="10" width="1" height="7" fill="#ff7b1c" />
+        <rect x="42" y="10" width="1" height="7" fill="#ff7b1c" />
+        <rect x="39" y="13" width="3" height="1" fill="#ff7b1c" />
+      </svg>
+    </div>
 
-      <div class="moons-box">
-        <h2 class="moons-title" id="moons-title">Lunas</h2>
-        <ul class="moons-list" id="moons-list"></ul>
+    <h1 class="pixel-title">¡Hola, Mundo(s)!</h1>
+    <p class="landing-sub">
+      Bienvenido al Archivo Planetario de la <strong>TVA</strong>. Abre el TemPad para inspeccionar
+      los 8 mundos del Sistema Solar con representación astronómica realista y consultar sus lunas registradas.
+    </p>
+
+    <div class="tva-meta-grid">
+      <div class="tva-meta-cell">
+        <span>Sistema</span>
+        <strong>SOL-616</strong>
       </div>
+      <div class="tva-meta-cell">
+        <span>Mundos</span>
+        <strong>8 PLANETAS</strong>
+      </div>
+      <div class="tva-meta-cell">
+        <span>Estado</span>
+        <strong>EN LÍNEA</strong>
+      </div>
+    </div>
 
-      <button class="visit-btn" id="visit-btn" type="button">Visitar siguiente planeta</button>
-    </section>
+    <button class="pixel-btn" id="enter-btn" type="button">
+      Abrir TemPad &rarr;
+    </button>
+  </section>
+
+  <!-- ================= PLANET EXPLORER ================= -->
+  <main class="explorer pixel-box hidden" id="explorer-view">
+    <header class="explorer-header tva-scanlines">
+      <div class="brand-row">
+        <span class="tva-stamp">TVA</span>
+        <h1 class="pixel-title header-title">Archivo del Sistema Solar</h1>
+      </div>
+      <button class="pixel-btn secondary" id="back-btn" type="button">&larr; Portada TVA</button>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <h2 class="pixel-title sidebar-title">Planetas (8)</h2>
+        <ul class="planet-list" id="planet-list" aria-label="Lista de planetas"></ul>
+      </aside>
+
+      <section class="detail">
+        <div class="detail-top">
+          <h2 class="pixel-title" id="greeting">¡Hola, Tierra!</h2>
+          <span class="case-code" id="case-code">EXPEDIENTE #SOL-03</span>
+        </div>
+
+        <!-- Smooth realistic planet renderer (NOT pixel art) -->
+        <div class="planet-viewport">
+          <canvas id="planet-canvas" role="img" aria-label="Vista realista del planeta"></canvas>
+          <span class="viewport-tag" id="viewport-tag">SIMULACIÓN ÓPTICA REALISTA</span>
+          <span class="viewport-hint" id="viewport-hint">ARRASTRA PARA EXPLORAR // LON 0°</span>
+        </div>
+
+        <p class="fact" id="fact"></p>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Tipo</div>
+            <div class="stat-val" id="stat-type">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Distancia al Sol</div>
+            <div class="stat-val" id="stat-distance">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Diámetro</div>
+            <div class="stat-val" id="stat-diameter">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Temp. media</div>
+            <div class="stat-val" id="stat-temp">—</div>
+          </div>
+        </div>
+
+        <div class="moons-box">
+          <h3 class="pixel-title moons-title" id="moons-title">Lunas</h3>
+          <ul class="moons-list" id="moons-list"></ul>
+        </div>
+
+        <div class="detail-actions">
+          <button class="pixel-btn" id="visit-btn" type="button">Visitar siguiente planeta &rarr;</button>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script>
     const worlds = [
       {
+        id: "mercury",
+        code: "EXPEDIENTE #SOL-01",
         name: "Mercurio",
-        color: "#a6a29a",
-        fact: "El planeta más pequeño y el más cercano al Sol.",
+        dotColor: "#9c978e",
+        type: "Rocoso",
+        distance: "57,9M km",
+        diameter: "4.879 km",
+        temp: "167 °C",
+        fact: "El planeta más pequeño y cercano al Sol. Su superficie grisácea está cubierta de antiguos cráteres de impacto y enormes escarpes, casi sin atmósfera que modere sus temperaturas extremas.",
         totalMoons: 0,
         moons: []
       },
       {
+        id: "venus",
+        code: "EXPEDIENTE #SOL-02",
         name: "Venus",
-        color: "#e3b26f",
-        fact: "El planeta más caliente, envuelto en densas nubes doradas.",
+        dotColor: "#dfb571",
+        type: "Rocoso",
+        distance: "108,2M km",
+        diameter: "12.104 km",
+        temp: "464 °C",
+        fact: "Envuelto en una densa atmósfera de dióxido de carbono y nubes de ácido sulfúrico de tono dorado cremoso. Su efecto invernadero desbocado lo convierte en el planeta más caliente del sistema solar.",
         totalMoons: 0,
         moons: []
       },
       {
+        id: "earth",
+        code: "EXPEDIENTE #SOL-03",
         name: "Tierra",
-        color: "#4a90e2",
-        fact: "Nuestro hogar, cubierto de océanos líquidos y vida.",
+        dotColor: "#3b82d6",
+        type: "Rocoso",
+        distance: "149,6M km",
+        diameter: "12.742 km",
+        temp: "15 °C",
+        fact: "Nuestro hogar en la Línea Temporal Sagrada: un mundo de océanos profundos, continentes vivos, casquetes polares, nubes dinámicas y una atmósfera rica en nitrógeno y oxígeno.",
         totalMoons: 1,
-        moons: ["Luna"]
+        moons: [
+          { name: "Luna", note: "3.474 km" }
+        ]
       },
       {
+        id: "mars",
+        code: "EXPEDIENTE #SOL-04",
         name: "Marte",
-        color: "#d65a3c",
-        fact: "El planeta rojo, hogar del volcán más alto del sistema solar.",
+        dotColor: "#c95b38",
+        type: "Rocoso",
+        distance: "227,9M km",
+        diameter: "6.779 km",
+        temp: "-65 °C",
+        fact: "El planeta rojo debe su color al polvo de óxido de hierro. Alberga el cañón Valles Marineris, el volcán Monte Olimpo, casquetes polares helados y una atmósfera tenue de tono salmón.",
         totalMoons: 2,
-        moons: ["Fobos", "Deimos"]
+        moons: [
+          { name: "Fobos", note: "22 km" },
+          { name: "Deimos", note: "12 km" }
+        ]
       },
       {
+        id: "jupiter",
+        code: "EXPEDIENTE #SOL-05",
         name: "Júpiter",
-        color: "#d8a47f",
-        fact: "El planeta más grande, famoso por su Gran Mancha Roja.",
+        dotColor: "#cfa078",
+        type: "Gigante gaseoso",
+        distance: "778,5M km",
+        diameter: "139.820 km",
+        temp: "-110 °C",
+        fact: "El gigante más masivo del sistema solar. Sus bandas ecuatoriales de amoníaco giran a gran velocidad alrededor de tormentas colosales como la Gran Mancha Roja.",
         totalMoons: 95,
-        moons: ["Ío", "Europa", "Ganimedes", "Calisto"]
+        moons: [
+          { name: "Ío", note: "volcánica" },
+          { name: "Europa", note: "océano helado" },
+          { name: "Ganimedes", note: "la mayor" },
+          { name: "Calisto", note: "cráteres" }
+        ]
       },
       {
+        id: "saturn",
+        code: "EXPEDIENTE #SOL-06",
         name: "Saturno",
-        color: "#e5cb8b",
-        fact: "Un gigante gaseoso conocido por sus deslumbrantes anillos de hielo.",
+        dotColor: "#dfc58b",
+        type: "Gigante gaseoso",
+        distance: "1.434M km",
+        diameter: "116.460 km",
+        temp: "-140 °C",
+        fact: "Un gigante de tono dorado pálido rodeado por el sistema de anillos más extenso y brillante del sistema solar, compuesto por miles de millones de fragmentos de hielo y roca separados por la División de Cassini.",
         totalMoons: 146,
-        moons: ["Titán", "Encélado", "Mimas", "Rea", "Tetis"]
+        moons: [
+          { name: "Titán", note: "atmósfera densa" },
+          { name: "Encélado", note: "géiseres" },
+          { name: "Rea", note: "helada" },
+          { name: "Tetis", note: "helada" },
+          { name: "Mimas", note: "cráter Herschel" }
+        ]
       },
       {
+        id: "uranus",
+        code: "EXPEDIENTE #SOL-07",
         name: "Urano",
-        color: "#7ad7e0",
-        fact: "Un gigante helado que gira casi completamente de lado.",
+        dotColor: "#7fd6de",
+        type: "Gigante helado",
+        distance: "2.871M km",
+        diameter: "50.724 km",
+        temp: "-195 °C",
+        fact: "Un gigante helado de color cian pálido debido al metano en su atmósfera superior. Su eje está inclinado casi 98°, por lo que rueda de lado alrededor del Sol con tenues anillos verticales.",
         totalMoons: 28,
-        moons: ["Titania", "Oberón", "Umbriel", "Ariel", "Miranda"]
+        moons: [
+          { name: "Titania", note: "la mayor" },
+          { name: "Oberón", note: "exterior" },
+          { name: "Umbriel", note: "oscura" },
+          { name: "Ariel", note: "cañones" },
+          { name: "Miranda", note: "acantilados" }
+        ]
       },
       {
+        id: "neptune",
+        code: "EXPEDIENTE #SOL-08",
         name: "Neptuno",
-        color: "#3b66d4",
-        fact: "El planeta principal más lejano, azotado por vientos supersónicos.",
+        dotColor: "#3863d6",
+        type: "Gigante helado",
+        distance: "4.495M km",
+        diameter: "49.244 km",
+        temp: "-200 °C",
+        fact: "El planeta principal más lejano del Sol. Presenta un azul cobalto profundo, delgadas nubes cirros de metano congelado, tormentas oscuras y los vientos más rápidos del sistema solar.",
         totalMoons: 16,
-        moons: ["Tritón", "Proteo", "Nereida"]
+        moons: [
+          { name: "Tritón", note: "órbita retrógrada" },
+          { name: "Proteo", note: "irregular" },
+          { name: "Nereida", note: "excéntrica" }
+        ]
       }
     ];
 
-    let index = 2; // Empezar en la Tierra
+    let index = 2; // Tierra por defecto
+    let animFrame = null;
+    let rotLon = 0.4;       // Longitud actual en radianes
+    let rotLat = 0.08;      // Inclinación vertical en radianes
+    let velLon = 0.0022;    // Velocidad de giro / inercia
+    let velLat = 0;
+    let cloudDrift = 0;
+    let isDragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    const DEG = Math.PI / 180;
+    const IDLE_SPIN = 0.0022;
+
+    const landingView = document.getElementById("landing-view");
+    const explorerView = document.getElementById("explorer-view");
+    const enterBtn = document.getElementById("enter-btn");
+    const backBtn = document.getElementById("back-btn");
+
     const listEl = document.getElementById("planet-list");
-    const planetEl = document.getElementById("planet");
     const greetingEl = document.getElementById("greeting");
+    const caseCodeEl = document.getElementById("case-code");
+    const viewportTagEl = document.getElementById("viewport-tag");
+    const viewportHintEl = document.getElementById("viewport-hint");
     const factEl = document.getElementById("fact");
+    const statTypeEl = document.getElementById("stat-type");
+    const statDistanceEl = document.getElementById("stat-distance");
+    const statDiameterEl = document.getElementById("stat-diameter");
+    const statTempEl = document.getElementById("stat-temp");
     const moonsTitleEl = document.getElementById("moons-title");
     const moonsListEl = document.getElementById("moons-list");
-    const btnEl = document.getElementById("visit-btn");
+    const visitBtn = document.getElementById("visit-btn");
+    const canvas = document.getElementById("planet-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Pre-generate subtle background stars for the realistic viewport
+    const bgStars = Array.from({ length: 75 }, (_, i) => ({
+      x: ((i * 73.13) % 100) / 100,
+      y: ((i * 41.79) % 100) / 100,
+      r: (i % 3 === 0 ? 1.3 : 0.75),
+      a: 0.25 + ((i * 19) % 60) / 100
+    }));
+
+    // Proyección esférica 3D -> 2D con escorzo realista en el borde
+    function projectOnSphere(lonDeg, latDeg, viewLon, viewLat, cx, cy, r) {
+      const dlon = lonDeg * DEG - viewLon;
+      const lat = latDeg * DEG;
+      const cosLat = Math.cos(lat);
+      const x3 = cosLat * Math.sin(dlon);
+      const y3 = -Math.sin(lat);
+      const z3 = cosLat * Math.cos(dlon);
+
+      const cosV = Math.cos(viewLat);
+      const sinV = Math.sin(viewLat);
+      const yT = y3 * cosV - z3 * sinV;
+      const zT = y3 * sinV + z3 * cosV;
+
+      if (zT <= -0.05) return null;
+      return {
+        x: cx + x3 * r,
+        y: cy + yT * r,
+        z: Math.max(0.08, zT)
+      };
+    }
+
+    function drawSphereBlob(lonDeg, latDeg, rx, ry, color, viewLon, viewLat, cx, cy, r, tilt = 0) {
+      const p = projectOnSphere(lonDeg, latDeg, viewLon, viewLat, cx, cy, r);
+      if (!p) return;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(tilt);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * r * Math.pow(p.z, 0.7), ry * r * Math.pow(p.z, 0.35), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawStars(w, h) {
+      for (const s of bgStars) {
+        ctx.fillStyle = `rgba(245, 240, 232, ${s.a})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawAtmosphereGlow(cx, cy, r, colorInner, colorOuter) {
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r * 1.24);
+      glow.addColorStop(0, colorInner);
+      glow.addColorStop(1, colorOuter);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSphereShading(cx, cy, r, rimColor) {
+      const shade = ctx.createRadialGradient(
+        cx - r * 0.36, cy - r * 0.32, r * 0.12,
+        cx + r * 0.12, cy + r * 0.1, r * 1.18
+      );
+      shade.addColorStop(0, "rgba(255, 252, 245, 0.18)");
+      shade.addColorStop(0.5, "rgba(0, 0, 0, 0)");
+      shade.addColorStop(0.78, "rgba(0, 0, 0, 0.42)");
+      shade.addColorStop(1, "rgba(0, 0, 0, 0.86)");
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (rimColor) {
+        const rim = ctx.createRadialGradient(cx, cy, r * 0.84, cx, cy, r);
+        rim.addColorStop(0, "rgba(0,0,0,0)");
+        rim.addColorStop(1, rimColor);
+        ctx.fillStyle = rim;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawSaturnRings(cx, cy, r, frontHalf, viewLat) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.32);
+      const tiltScale = Math.max(0.16, Math.min(0.48, 0.32 + viewLat * 0.32));
+      ctx.scale(1, tiltScale);
+
+      const startAngle = frontHalf ? 0 : Math.PI;
+      const endAngle = frontHalf ? Math.PI : Math.PI * 2;
+
+      const ringBands = [
+        { inner: 1.24, outer: 1.44, color: "rgba(175, 155, 125, 0.30)" },
+        { inner: 1.45, outer: 1.88, color: "rgba(232, 210, 168, 0.78)" },
+        { inner: 1.88, outer: 1.97, color: "rgba(18, 16, 22, 0.65)" },
+        { inner: 1.98, outer: 2.30, color: "rgba(216, 196, 158, 0.58)" }
+      ];
+
+      for (const band of ringBands) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r * band.outer, startAngle, endAngle);
+        ctx.arc(0, 0, r * band.inner, endAngle, startAngle, true);
+        ctx.closePath();
+        ctx.fillStyle = band.color;
+        ctx.fill();
+      }
+
+      if (!frontHalf) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.beginPath();
+        ctx.rect(r * 0.35, -r * 2.35, r * 1.45, r * 2.35);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawUranusRings(cx, cy, r, frontHalf, viewLat) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(1.42 + viewLat * 0.2);
+      ctx.scale(1, 0.22);
+
+      const startAngle = frontHalf ? 0 : Math.PI;
+      const endAngle = frontHalf ? Math.PI : Math.PI * 2;
+
+      ctx.strokeStyle = "rgba(190, 238, 245, 0.34)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.55, startAngle, endAngle);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(160, 220, 235, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.75, startAngle, endAngle);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function updateCoordsHint() {
+      const lonDeg = (((Math.round((rotLon / DEG) % 360) + 540) % 360) - 180);
+      const latDeg = Math.round(rotLat / DEG);
+      const lonStr = `${lonDeg >= 0 ? "+" : ""}${lonDeg}°`;
+      const latStr = `${latDeg >= 0 ? "+" : ""}${latDeg}°`;
+      viewportHintEl.textContent = isDragging
+        ? `EXPLORANDO // LON ${lonStr} · LAT ${latStr}`
+        : `ARRASTRA PARA GIRAR // LON ${lonStr} · LAT ${latStr}`;
+    }
+
+    function drawRealisticPlanet(planetId, viewLon, viewLat) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.floor(rect.width));
+      const h = Math.max(260, Math.floor(rect.height));
+
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      drawStars(w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = planetId === "saturn" ? Math.min(w, h) * 0.27 : Math.min(w, h) * 0.35;
+
+      if (planetId === "saturn") drawSaturnRings(cx, cy, r, false, viewLat);
+      if (planetId === "uranus") drawUranusRings(cx, cy, r, false, viewLat);
+
+      const glows = {
+        mercury: ["rgba(180,175,165,0.10)", "rgba(0,0,0,0)"],
+        venus: ["rgba(248,205,130,0.34)", "rgba(248,205,130,0)"],
+        earth: ["rgba(85,175,255,0.42)", "rgba(85,175,255,0)"],
+        mars: ["rgba(235,120,82,0.28)", "rgba(235,120,82,0)"],
+        jupiter: ["rgba(225,180,130,0.24)", "rgba(225,180,130,0)"],
+        saturn: ["rgba(235,212,158,0.22)", "rgba(235,212,158,0)"],
+        uranus: ["rgba(128,228,238,0.34)", "rgba(128,228,238,0)"],
+        neptune: ["rgba(68,125,255,0.42)", "rgba(68,125,255,0)"]
+      };
+      drawAtmosphereGlow(cx, cy, r, glows[planetId][0], glows[planetId][1]);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (planetId === "mercury") {
+        const base = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r * 1.1);
+        base.addColorStop(0, "#cbc6be");
+        base.addColorStop(0.55, "#948f87");
+        base.addColorStop(1, "#55514b");
+        ctx.fillStyle = base;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // 360° Crater map (Caloris Basin + scattered impact craters)
+        const craters = [
+          [-140, 28, 0.24], [-90, -18, 0.14], [-40, 12, 0.18], [-15, -35, 0.12],
+          [20, 22, 0.16], [55, -14, 0.21], [95, 34, 0.13], [130, -28, 0.19],
+          [165, 8, 0.15], [-165, -42, 0.11], [10, 52, 0.12], [-70, 48, 0.10],
+          [75, -52, 0.11], [-115, 6, 0.12], [145, 42, 0.10]
+        ];
+        for (const [lon, lat, cr] of craters) {
+          const p = projectOnSphere(lon, lat, viewLon, viewLat, cx, cy, r);
+          if (!p) continue;
+          const rx = cr * r * Math.pow(p.z, 0.72);
+          const ry = cr * r * Math.pow(p.z, 0.42);
+          ctx.fillStyle = "rgba(56, 52, 47, 0.48)";
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(232, 226, 216, 0.36)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(p.x + 1, p.y + 1, rx * 0.92, ry * 0.92, 0, -0.5, 2.2);
+          ctx.stroke();
+        }
+        drawSphereShading(cx, cy, r, null);
+      }
+
+      if (planetId === "venus") {
+        const base = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+        base.addColorStop(0, "#f3dfb2");
+        base.addColorStop(0.28, "#e3bc78");
+        base.addColorStop(0.55, "#d49e56");
+        base.addColorStop(0.8, "#e6c382");
+        base.addColorStop(1, "#c8904a");
+        ctx.fillStyle = base;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        const swirls = [
+          [-150, 20, 0.42, 0.14, "rgba(255,244,214,0.28)"],
+          [-80, -15, 0.48, 0.16, "rgba(165,108,42,0.22)"],
+          [-10, 32, 0.45, 0.14, "rgba(255,244,214,0.26)"],
+          [55, -24, 0.50, 0.18, "rgba(165,108,42,0.24)"],
+          [120, 12, 0.44, 0.15, "rgba(255,244,214,0.28)"],
+          [175, -30, 0.40, 0.14, "rgba(165,108,42,0.20)"]
+        ];
+        for (const [lon, lat, rx, ry, col] of swirls) {
+          drawSphereBlob(lon, lat, rx, ry, col, viewLon, viewLat, cx, cy, r, -0.18);
+        }
+        drawSphereShading(cx, cy, r, "rgba(255, 224, 160, 0.38)");
+      }
+
+      if (planetId === "earth") {
+        const ocean = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.3, r * 0.08, cx, cy, r * 1.15);
+        ocean.addColorStop(0, "#2f86e6");
+        ocean.addColorStop(0.45, "#1958b3");
+        ocean.addColorStop(1, "#092352");
+        ctx.fillStyle = ocean;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // 360° Continents (Americas, Africa/Europe, Asia, Australia, Greenland, Poles)
+        const continents = [
+          // Norteamérica
+          [-100, 42, 0.28, 0.20, "#3f8f54", -0.2],
+          [-92, 22, 0.13, 0.14, "#5d9954", 0.3],
+          // Sudamérica
+          [-60, -16, 0.16, 0.26, "#3b874e", 0.2],
+          [-68, -40, 0.08, 0.14, "#6b8e58", 0.15],
+          // Groenlandia
+          [-42, 70, 0.14, 0.10, "#e6f2fa", -0.1],
+          // Europa
+          [18, 50, 0.20, 0.13, "#479156", 0.1],
+          // África (Sahara + zona verde)
+          [18, 22, 0.22, 0.14, "#c7ad70", 0.05],
+          [22, -6, 0.17, 0.22, "#3f874f", -0.08],
+          // Asia
+          [85, 48, 0.38, 0.22, "#4b8c52", 0.08],
+          [102, 24, 0.20, 0.16, "#5c9956", -0.12],
+          [54, 24, 0.14, 0.12, "#c8ad74", 0.2],
+          // Australia
+          [134, -25, 0.17, 0.13, "#b87f4f", -0.1],
+          // Polos
+          [0, 86, 0.45, 0.14, "rgba(242,249,255,0.88)", 0],
+          [0, -86, 0.50, 0.15, "rgba(242,249,255,0.88)", 0]
+        ];
+        for (const [lon, lat, rx, ry, col, tilt] of continents) {
+          drawSphereBlob(lon, lat, rx, ry, col, viewLon, viewLat, cx, cy, r, tilt);
+        }
+
+        // Drifting cloud layer
+        const clouds = [
+          [-130, 30, 0.30, 0.07], [-45, 10, 0.34, 0.08], [30, -25, 0.32, 0.07],
+          [110, 38, 0.35, 0.07], [160, -10, 0.28, 0.06], [-80, -45, 0.36, 0.07]
+        ];
+        for (const [lon, lat, rx, ry] of clouds) {
+          drawSphereBlob(lon + cloudDrift, lat, rx, ry, "rgba(255,255,255,0.42)", viewLon, viewLat, cx, cy, r, -0.1);
+        }
+
+        drawSphereShading(cx, cy, r, "rgba(115, 195, 255, 0.52)");
+      }
+
+      if (planetId === "mars") {
+        const base = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r * 1.15);
+        base.addColorStop(0, "#e58458");
+        base.addColorStop(0.55, "#c04d2c");
+        base.addColorStop(1, "#6b2312");
+        ctx.fillStyle = base;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // 360° Martian surface (Tharsis / Olympus Mons, Valles Marineris, Syrtis Major, Hellas, Poles)
+        drawSphereBlob(-133, 18, 0.16, 0.16, "rgba(242, 162, 118, 0.45)", viewLon, viewLat, cx, cy, r); // Olympus Mons
+        drawSphereBlob(-105, -2, 0.22, 0.18, "rgba(218, 125, 82, 0.35)", viewLon, viewLat, cx, cy, r); // Tharsis
+        drawSphereBlob(-60, -12, 0.34, 0.06, "rgba(70, 22, 12, 0.62)", viewLon, viewLat, cx, cy, r, 0.1); // Valles Marineris
+        drawSphereBlob(68, 10, 0.24, 0.22, "rgba(82, 30, 18, 0.48)", viewLon, viewLat, cx, cy, r, -0.2); // Syrtis Major
+        drawSphereBlob(70, -42, 0.22, 0.16, "rgba(235, 152, 110, 0.42)", viewLon, viewLat, cx, cy, r); // Hellas Basin
+        drawSphereBlob(165, -18, 0.28, 0.15, "rgba(88, 32, 18, 0.40)", viewLon, viewLat, cx, cy, r, 0.15);
+        drawSphereBlob(0, 86, 0.34, 0.11, "rgba(248, 240, 236, 0.82)", viewLon, viewLat, cx, cy, r); // North Pole
+        drawSphereBlob(0, -86, 0.24, 0.09, "rgba(248, 240, 236, 0.72)", viewLon, viewLat, cx, cy, r); // South Pole
+
+        drawSphereShading(cx, cy, r, "rgba(245, 148, 105, 0.34)");
+      }
+
+      if (planetId === "jupiter") {
+        const yShift = viewLat * r * 0.45;
+        const bands = [
+          { y: -1.15, h: 0.30, c: "#b59a7a" },
+          { y: -0.85, h: 0.20, c: "#e6d2b5" },
+          { y: -0.65, h: 0.22, c: "#b87449" },
+          { y: -0.43, h: 0.24, c: "#f0dfc4" },
+          { y: -0.19, h: 0.26, c: "#c98558" },
+          { y: 0.07, h: 0.20, c: "#ebd7ba" },
+          { y: 0.27, h: 0.24, c: "#a85f3b" },
+          { y: 0.51, h: 0.22, c: "#dec7a8" },
+          { y: 0.73, h: 0.45, c: "#8f7a68" }
+        ];
+        for (const b of bands) {
+          ctx.fillStyle = b.c;
+          ctx.fillRect(cx - r, cy + b.y * r + yShift, r * 2, b.h * r + 1);
+        }
+
+        // Great Red Spot at lon 25°, lat -22°
+        const grs = projectOnSphere(25, -22, viewLon, viewLat, cx, cy, r);
+        if (grs) {
+          const rx = r * 0.24 * Math.pow(grs.z, 0.7);
+          const ry = r * 0.14 * Math.pow(grs.z, 0.4);
+          const g = ctx.createRadialGradient(grs.x, grs.y, 2, grs.x, grs.y, rx);
+          g.addColorStop(0, "#df603a");
+          g.addColorStop(0.65, "#b34427");
+          g.addColorStop(1, "rgba(235, 210, 180, 0.35)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(grs.x, grs.y, rx, ry, -0.05, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // White storm ovals & eddies around the full 360°
+        drawSphereBlob(-120, -34, 0.11, 0.07, "rgba(255,248,238,0.65)", viewLon, viewLat, cx, cy, r);
+        drawSphereBlob(-55, 16, 0.14, 0.06, "rgba(130,80,52,0.45)", viewLon, viewLat, cx, cy, r);
+        drawSphereBlob(140, 22, 0.12, 0.07, "rgba(255,245,230,0.55)", viewLon, viewLat, cx, cy, r);
+        drawSphereBlob(175, -18, 0.16, 0.07, "rgba(155,75,45,0.45)", viewLon, viewLat, cx, cy, r);
+
+        drawSphereShading(cx, cy, r, "rgba(235, 198, 152, 0.26)");
+      }
+
+      if (planetId === "saturn") {
+        const yShift = viewLat * r * 0.35;
+        const satGrad = ctx.createLinearGradient(cx, cy - r + yShift, cx, cy + r + yShift);
+        satGrad.addColorStop(0, "#c8b388");
+        satGrad.addColorStop(0.22, "#ebd8ad");
+        satGrad.addColorStop(0.45, "#d8bd86");
+        satGrad.addColorStop(0.68, "#efe0ba");
+        satGrad.addColorStop(0.86, "#c8ae7a");
+        satGrad.addColorStop(1, "#9c8762");
+        ctx.fillStyle = satGrad;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // Subtle atmospheric storm & polar tone
+        drawSphereBlob(40, 28, 0.18, 0.07, "rgba(255,248,225,0.32)", viewLon, viewLat, cx, cy, r);
+        drawSphereBlob(-110, -18, 0.22, 0.07, "rgba(175,148,100,0.28)", viewLon, viewLat, cx, cy, r);
+        drawSphereBlob(0, 86, 0.32, 0.12, "rgba(132,148,142,0.35)", viewLon, viewLat, cx, cy, r);
+
+        drawSphereShading(cx, cy, r, "rgba(242, 222, 175, 0.26)");
+      }
+
+      if (planetId === "uranus") {
+        const uGrad = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.28, r * 0.1, cx, cy, r * 1.15);
+        uGrad.addColorStop(0, "#cbf7fa");
+        uGrad.addColorStop(0.55, "#7ed7e0");
+        uGrad.addColorStop(1, "#358c99");
+        ctx.fillStyle = uGrad;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        drawSphereBlob(30, 15, 0.35, 0.22, "rgba(225,252,255,0.24)", viewLon, viewLat, cx, cy, r);
+        drawSphereBlob(-130, -20, 0.30, 0.18, "rgba(195,245,250,0.22)", viewLon, viewLat, cx, cy, r);
+
+        drawSphereShading(cx, cy, r, "rgba(160, 240, 248, 0.42)");
+      }
+
+      if (planetId === "neptune") {
+        const nGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.28, r * 0.1, cx, cy, r * 1.15);
+        nGrad.addColorStop(0, "#5a96ff");
+        nGrad.addColorStop(0.5, "#2b59d6");
+        nGrad.addColorStop(1, "#10216b");
+        ctx.fillStyle = nGrad;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // Great Dark Spot & Scooter clouds around 360°
+        drawSphereBlob(-20, -18, 0.22, 0.12, "rgba(14, 28, 92, 0.58)", viewLon, viewLat, cx, cy, r, -0.06);
+        drawSphereBlob(-8, -26, 0.16, 0.04, "rgba(225, 244, 255, 0.65)", viewLon, viewLat, cx, cy, r, -0.05);
+        drawSphereBlob(95, 22, 0.26, 0.05, "rgba(215, 238, 255, 0.52)", viewLon, viewLat, cx, cy, r, 0.08);
+        drawSphereBlob(-145, 14, 0.20, 0.10, "rgba(18, 36, 110, 0.48)", viewLon, viewLat, cx, cy, r);
+        drawSphereBlob(165, -32, 0.24, 0.04, "rgba(220, 242, 255, 0.50)", viewLon, viewLat, cx, cy, r, -0.08);
+
+        drawSphereShading(cx, cy, r, "rgba(105, 165, 255, 0.48)");
+      }
+
+      ctx.restore();
+
+      if (planetId === "saturn") drawSaturnRings(cx, cy, r, true, viewLat);
+      if (planetId === "uranus") drawUranusRings(cx, cy, r, true, viewLat);
+      updateCoordsHint();
+    }
+
+    function startRenderLoop() {
+      if (animFrame) cancelAnimationFrame(animFrame);
+      const tick = () => {
+        if (!explorerView.classList.contains("hidden")) {
+          if (!isDragging) {
+            rotLon += velLon;
+            rotLat = Math.max(-0.55, Math.min(0.55, rotLat + velLat));
+            // Suavizar inercia de vuelta al giro natural lento
+            velLon += (IDLE_SPIN - velLon) * 0.04;
+            velLat *= 0.90;
+          }
+          cloudDrift = (cloudDrift + 0.04) % 360;
+          drawRealisticPlanet(worlds[index].id, rotLon, rotLat);
+        }
+        animFrame = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    // Interacción: arrastrar con mouse o dedo para girar la superficie del planeta
+    canvas.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      velLon = 0;
+      velLat = 0;
+      canvas.classList.add("dragging");
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointerX;
+      const dy = e.clientY - lastPointerY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+
+      const dLon = -dx * 0.011;
+      const dLat = dy * 0.008;
+      rotLon += dLon;
+      rotLat = Math.max(-0.55, Math.min(0.55, rotLat + dLat));
+      velLon = dLon * 0.65;
+      velLat = dLat * 0.5;
+    });
+
+    function endDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      canvas.classList.remove("dragging");
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    }
+
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
 
     function renderList() {
       listEl.innerHTML = "";
@@ -285,13 +1302,14 @@
         btn.className = "planet-item" + (i === index ? " active" : "");
         btn.innerHTML = `
           <span class="planet-label">
-            <span class="dot" style="background: ${world.color}"></span>
+            <span class="dot" style="background: ${world.dotColor}"></span>
             <span>${world.name}</span>
           </span>
-          <span class="moon-count">${world.totalMoons}</span>
+          <span class="moon-badge">${world.totalMoons} ${world.totalMoons === 1 ? "luna" : "lunas"}</span>
         `;
         btn.addEventListener("click", () => {
           index = i;
+          rotLat = 0.08;
           showWorld();
         });
         li.appendChild(btn);
@@ -301,36 +1319,60 @@
 
     function showWorld() {
       const world = worlds[index];
-      planetEl.style.background = world.color;
       greetingEl.textContent = `¡Hola, ${world.name}!`;
+      caseCodeEl.textContent = world.code;
+      viewportTagEl.textContent = `VISTA ÓPTICA REALISTA // ${world.name.toUpperCase()}`;
       factEl.textContent = world.fact;
+      statTypeEl.textContent = world.type;
+      statDistanceEl.textContent = world.distance;
+      statDiameterEl.textContent = world.diameter;
+      statTempEl.textContent = world.temp;
+      canvas.setAttribute("aria-label", `Representación realista interactiva de ${world.name}`);
 
       moonsTitleEl.textContent =
         world.totalMoons > world.moons.length
           ? `Lunas principales (${world.totalMoons} en total)`
-          : `Lunas (${world.totalMoons})`;
+          : `Lunas registradas (${world.totalMoons})`;
 
       moonsListEl.innerHTML = "";
       if (world.moons.length === 0) {
-        moonsListEl.innerHTML = '<li class="no-moons">No tiene lunas conocidas.</li>';
+        moonsListEl.innerHTML = '<li class="no-moons">No tiene lunas conocidas en esta línea temporal.</li>';
       } else {
         world.moons.forEach((moon) => {
           const li = document.createElement("li");
           li.className = "moon-chip";
-          li.textContent = moon;
+          li.innerHTML = `${moon.name}<small>(${moon.note})</small>`;
           moonsListEl.appendChild(li);
         });
       }
 
       renderList();
+      drawRealisticPlanet(world.id, rotLon, rotLat);
     }
 
-    btnEl.addEventListener("click", () => {
+    enterBtn.addEventListener("click", () => {
+      landingView.classList.add("hidden");
+      explorerView.classList.remove("hidden");
+      showWorld();
+      startRenderLoop();
+    });
+
+    backBtn.addEventListener("click", () => {
+      explorerView.classList.add("hidden");
+      landingView.classList.remove("hidden");
+    });
+
+    visitBtn.addEventListener("click", () => {
       index = (index + 1) % worlds.length;
+      rotLat = 0.08;
       showWorld();
     });
 
-    showWorld();
+    window.addEventListener("resize", () => {
+      if (!explorerView.classList.contains("hidden")) {
+        drawRealisticPlanet(worlds[index].id, rotLon, rotLat);
+      }
+    });
   </script>
 </body>
 
