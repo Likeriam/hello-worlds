@@ -463,6 +463,23 @@
       border: 1px solid var(--tva-orange);
       font-size: 0.84rem;
       color: var(--tva-cream);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .moon-chip:hover {
+      background: rgba(255, 123, 28, 0.28);
+    }
+
+    .moon-chip.selected {
+      background: var(--tva-orange);
+      color: #140c06;
+      border-color: var(--tva-cream);
+      font-weight: 600;
+    }
+
+    .moon-chip.selected small {
+      color: #2c190a;
     }
 
     .moon-chip small {
@@ -682,7 +699,7 @@
         fact: "Nuestro hogar en la Línea Temporal Sagrada: un mundo de océanos profundos, continentes vivos, casquetes polares, nubes dinámicas y una atmósfera rica en nitrógeno y oxígeno.",
         totalMoons: 1,
         moons: [
-          { name: "Luna", note: "3.474 km" }
+          { name: "Luna", note: "3.474 km", color: "#d6d2ca", dark: "#7a7670", radius: 0.24, orbit: 1.72, speed: 0.42, phase: 0.6, inc: 0.08 }
         ]
       },
       {
@@ -697,8 +714,8 @@
         fact: "El planeta rojo debe su color al polvo de óxido de hierro. Alberga el cañón Valles Marineris, el volcán Monte Olimpo, casquetes polares helados y una atmósfera tenue de tono salmón.",
         totalMoons: 2,
         moons: [
-          { name: "Fobos", note: "22 km" },
-          { name: "Deimos", note: "12 km" }
+          { name: "Fobos", note: "22 km", color: "#a89789", dark: "#574b42", radius: 0.09, orbit: 1.44, speed: 0.92, phase: 0.3, inc: 0.04 },
+          { name: "Deimos", note: "12 km", color: "#bfb0a0", dark: "#63594f", radius: 0.065, orbit: 1.84, speed: 0.52, phase: 2.8, inc: -0.06 }
         ]
       },
       {
@@ -713,10 +730,10 @@
         fact: "El gigante más masivo del sistema solar. Sus bandas ecuatoriales de amoníaco giran a gran velocidad alrededor de tormentas colosales como la Gran Mancha Roja.",
         totalMoons: 95,
         moons: [
-          { name: "Ío", note: "volcánica" },
-          { name: "Europa", note: "océano helado" },
-          { name: "Ganimedes", note: "la mayor" },
-          { name: "Calisto", note: "cráteres" }
+          { name: "Ío", note: "volcánica", color: "#ebd068", dark: "#8c6122", radius: 0.11, orbit: 1.38, speed: 0.92, phase: 0.4, inc: 0.02 },
+          { name: "Europa", note: "océano helado", color: "#e4edf5", dark: "#7e8ea1", radius: 0.095, orbit: 1.62, speed: 0.68, phase: 2.1, inc: -0.03 },
+          { name: "Ganimedes", note: "la mayor", color: "#bfb3a2", dark: "#635a4e", radius: 0.145, orbit: 1.90, speed: 0.48, phase: 4.0, inc: 0.04 },
+          { name: "Calisto", note: "cráteres", color: "#8c8278", dark: "#403a35", radius: 0.13, orbit: 2.18, speed: 0.34, phase: 5.4, inc: -0.02 }
         ]
       },
       {
@@ -731,11 +748,11 @@
         fact: "Un gigante de tono dorado pálido rodeado por el sistema de anillos más extenso y brillante del sistema solar, compuesto por miles de millones de fragmentos de hielo y roca separados por la División de Cassini.",
         totalMoons: 146,
         moons: [
-          { name: "Titán", note: "atmósfera densa" },
-          { name: "Encélado", note: "géiseres" },
-          { name: "Rea", note: "helada" },
-          { name: "Tetis", note: "helada" },
-          { name: "Mimas", note: "cráter Herschel" }
+          { name: "Mimas", note: "cráter Herschel", color: "#d2d7de", dark: "#6f747d", radius: 0.075, orbit: 2.46, speed: 0.88, phase: 0.8, inc: 0.02 },
+          { name: "Encélado", note: "géiseres", color: "#f2f8ff", dark: "#8ea2b8", radius: 0.085, orbit: 2.66, speed: 0.72, phase: 2.4, inc: -0.02 },
+          { name: "Tetis", note: "helada", color: "#dce2ea", dark: "#79818c", radius: 0.095, orbit: 2.86, speed: 0.58, phase: 4.2, inc: 0.03 },
+          { name: "Rea", note: "helada", color: "#c9ced6", dark: "#696e78", radius: 0.105, orbit: 3.08, speed: 0.46, phase: 5.3, inc: -0.02 },
+          { name: "Titán", note: "atmósfera densa", color: "#e8a854", dark: "#7d4b18", radius: 0.16, orbit: 3.38, speed: 0.32, phase: 1.2, inc: 0.04, glow: "rgba(245, 178, 86, 0.45)" }
         ]
       },
       {
@@ -750,11 +767,11 @@
         fact: "Un gigante helado de color cian pálido debido al metano en su atmósfera superior. Su eje está inclinado casi 98°, por lo que rueda de lado alrededor del Sol con tenues anillos verticales.",
         totalMoons: 28,
         moons: [
-          { name: "Titania", note: "la mayor" },
-          { name: "Oberón", note: "exterior" },
-          { name: "Umbriel", note: "oscura" },
-          { name: "Ariel", note: "cañones" },
-          { name: "Miranda", note: "acantilados" }
+          { name: "Miranda", note: "acantilados", color: "#cfd6dc", dark: "#6a7178", radius: 0.07, orbit: 1.38, speed: 0.94, phase: 0.5, inc: 0 },
+          { name: "Ariel", note: "cañones", color: "#dce4ea", dark: "#747e87", radius: 0.09, orbit: 1.58, speed: 0.74, phase: 1.9, inc: 0 },
+          { name: "Umbriel", note: "oscura", color: "#8e949c", dark: "#41454a", radius: 0.09, orbit: 1.78, speed: 0.58, phase: 3.4, inc: 0 },
+          { name: "Titania", note: "la mayor", color: "#d4cec8", dark: "#6e6862", radius: 0.115, orbit: 2.00, speed: 0.44, phase: 4.8, inc: 0 },
+          { name: "Oberón", note: "exterior", color: "#bfb7b0", dark: "#5e5752", radius: 0.11, orbit: 2.22, speed: 0.34, phase: 5.9, inc: 0 }
         ]
       },
       {
@@ -769,20 +786,22 @@
         fact: "El planeta principal más lejano del Sol. Presenta un azul cobalto profundo, delgadas nubes cirros de metano congelado, tormentas oscuras y los vientos más rápidos del sistema solar.",
         totalMoons: 16,
         moons: [
-          { name: "Tritón", note: "órbita retrógrada" },
-          { name: "Proteo", note: "irregular" },
-          { name: "Nereida", note: "excéntrica" }
+          { name: "Proteo", note: "irregular", color: "#989ba3", dark: "#494c54", radius: 0.08, orbit: 1.42, speed: 0.78, phase: 0.9, inc: 0.05 },
+          { name: "Tritón", note: "órbita retrógrada", color: "#dfcdc2", dark: "#78665c", radius: 0.14, orbit: 1.78, speed: -0.48, phase: 2.7, inc: -0.18 },
+          { name: "Nereida", note: "excéntrica", color: "#b6c0cf", dark: "#58606e", radius: 0.07, orbit: 2.16, speed: 0.30, phase: 4.9, inc: 0.14 }
         ]
       }
     ];
 
     let index = 2; // Tierra por defecto
+    let selectedMoonName = null;
     let animFrame = null;
     let rotLon = 0.4;       // Longitud actual en radianes
     let rotLat = 0.08;      // Inclinación vertical en radianes
     let velLon = 0.0022;    // Velocidad de giro / inercia
     let velLat = 0;
     let cloudDrift = 0;
+    let moonTime = 0;
     let isDragging = false;
     let lastPointerX = 0;
     let lastPointerY = 0;
@@ -1275,12 +1294,48 @@
       }
 
       if (!frontHalf) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.62)";
+        // Recortar la sombra estrictamente al contorno del anillo trasero (sin fugas al espacio)
+        ctx.save();
         ctx.beginPath();
-        ctx.rect(r * 0.32, -r * 2.36, r * 1.55, r * 2.36);
+        ctx.arc(0, 0, r * 2.32, startAngle, endAngle);
+        ctx.arc(0, 0, r * 1.20, endAngle, startAngle, true);
+        ctx.closePath();
+        ctx.clip();
+
+        // Sombra suave proyectada por Saturno hacia atrás-derecha (opuesto al Sol en arriba-izquierda)
+        const shadowGrad = ctx.createLinearGradient(r * 0.25, 0, r * 0.72, 0);
+        shadowGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        shadowGrad.addColorStop(0.28, "rgba(4, 6, 12, 0.78)");
+        shadowGrad.addColorStop(0.85, "rgba(4, 6, 12, 0.84)");
+        shadowGrad.addColorStop(1, "rgba(4, 6, 12, 0.20)");
+
+        ctx.fillStyle = shadowGrad;
+        ctx.beginPath();
+        ctx.ellipse(r * 0.85, -r * 1.15, r * 0.78, r * 1.35, 0.24, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
 
+      ctx.restore();
+    }
+
+    function drawSaturnRingShadowOnPlanet(cx, cy, r, viewLat) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.translate(cx, cy + r * 0.08);
+      ctx.rotate(-0.30);
+      const tiltScale = Math.max(0.16, Math.min(0.48, 0.30 + viewLat * 0.34));
+      ctx.scale(1, tiltScale);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.15, 0, Math.PI);
+      ctx.arc(0, 0, r * 1.38, Math.PI, 0, true);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(6, 7, 14, 0.28)";
+      ctx.fill();
       ctx.restore();
     }
 
@@ -1447,6 +1502,120 @@
       sphereCtx.putImageData(sphereImgData, 0, 0);
     }
 
+    function computeMoonPositions(world, cx, cy, r, w, viewLat) {
+      if (!world.moons || world.moons.length === 0) return [];
+      const maxSemiMajor = Math.max(r * 1.4, w * 0.5 - 32);
+      const maxOrbit = Math.max(...world.moons.map((m) => m.orbit));
+      const orbitScale = maxOrbit * r > maxSemiMajor ? maxSemiMajor / (maxOrbit * r) : 1;
+      const isUranus = world.id === "uranus";
+      const basePlaneTilt = isUranus ? 1.42 + viewLat * 0.2 : -0.18;
+      const yFlatten = isUranus
+        ? 0.28
+        : Math.max(0.20, Math.min(0.46, 0.28 + viewLat * 0.34));
+
+      return world.moons.map((m) => {
+        const a = m.orbit * r * orbitScale;
+        const b = a * yFlatten;
+        const angle = m.phase + moonTime * m.speed;
+        const lx = Math.cos(angle) * a;
+        const ly = Math.sin(angle) * b;
+        const lz = Math.sin(angle); // > 0 frente al planeta, < 0 detrás
+
+        const rot = basePlaneTilt + (m.inc || 0);
+        const cosR = Math.cos(rot), sinR = Math.sin(rot);
+        const x = cx + lx * cosR - ly * sinR;
+        const y = cy + lx * sinR + ly * cosR;
+        const depthScale = 0.86 + lz * 0.16;
+
+        return {
+          moon: m,
+          x,
+          y,
+          z: lz,
+          a,
+          b,
+          rot,
+          mr: Math.max(4, m.radius * r * depthScale)
+        };
+      });
+    }
+
+    function drawMoonOrbits(moonStates, cx, cy) {
+      for (const st of moonStates) {
+        const isSel = selectedMoonName === st.moon.name;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(st.rot);
+        ctx.strokeStyle = isSel ? "rgba(255, 145, 50, 0.55)" : "rgba(215, 226, 245, 0.14)";
+        ctx.lineWidth = isSel ? 1.4 : 1;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, st.a, st.b, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawMoonsLayer(moonStates, frontHalf) {
+      const layer = moonStates
+        .filter((st) => (frontHalf ? st.z >= 0 : st.z < 0))
+        .sort((a, b) => a.z - b.z);
+
+      for (const st of layer) {
+        const { moon, x, y, mr } = st;
+        const isSel = selectedMoonName === moon.name;
+
+        // Halo atmosférico (por ej. Titán)
+        if (moon.glow) {
+          const g = ctx.createRadialGradient(x, y, mr * 0.85, x, y, mr * 1.55);
+          g.addColorStop(0, moon.glow);
+          g.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, mr * 1.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Esfera 3D iluminada con la misma dirección solar que el planeta
+        const grad = ctx.createRadialGradient(
+          x - mr * 0.36, y - mr * 0.34, mr * 0.1,
+          x + mr * 0.15, y + mr * 0.15, mr * 1.15
+        );
+        grad.addColorStop(0, moon.color);
+        grad.addColorStop(0.68, moon.dark);
+        grad.addColorStop(1, "#090a0f");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, mr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pequeños cráteres sutiles en lunas grandes
+        if (mr >= 9) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+          ctx.beginPath();
+          ctx.arc(x - mr * 0.25, y - mr * 0.12, mr * 0.18, 0, Math.PI * 2);
+          ctx.arc(x + mr * 0.18, y + mr * 0.22, mr * 0.14, 0, Math.PI * 2);
+          ctx.arc(x - mr * 0.05, y + mr * 0.34, mr * 0.10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Retícula TVA si la luna está seleccionada
+        if (isSel) {
+          ctx.strokeStyle = "#ff7b1c";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x, y, mr + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Etiqueta discreta junto a cada luna
+        ctx.font = isSel ? "600 11px 'IBM Plex Mono', monospace" : "500 10px 'IBM Plex Mono', monospace";
+        ctx.fillStyle = isSel ? "#ff9e4a" : "rgba(244, 230, 200, 0.80)";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(moon.name, x + mr + 6, y);
+      }
+    }
+
     function drawRealisticPlanet(planetId, viewLon, viewLat) {
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1465,9 +1634,14 @@
 
       drawStars(w, h);
 
+      const world = worlds[index];
       const cx = w / 2;
       const cy = h / 2;
-      const r = planetId === "saturn" ? Math.min(w, h) * 0.27 : Math.min(w, h) * 0.37;
+      const r = planetId === "saturn" ? Math.min(w, h) * 0.24 : Math.min(w, h) * 0.33;
+
+      const moonStates = computeMoonPositions(world, cx, cy, r, w, viewLat);
+      drawMoonOrbits(moonStates, cx, cy);
+      drawMoonsLayer(moonStates, false);
 
       if (planetId === "saturn") drawSaturnRings(cx, cy, r, false, viewLat);
       if (planetId === "uranus") drawUranusRings(cx, cy, r, false, viewLat);
@@ -1487,8 +1661,12 @@
       renderSphereBuffer(planetId, viewLon, viewLat);
       ctx.drawImage(sphereCanvas, cx - r, cy - r, r * 2, r * 2);
 
-      if (planetId === "saturn") drawSaturnRings(cx, cy, r, true, viewLat);
+      if (planetId === "saturn") {
+        drawSaturnRingShadowOnPlanet(cx, cy, r, viewLat);
+        drawSaturnRings(cx, cy, r, true, viewLat);
+      }
       if (planetId === "uranus") drawUranusRings(cx, cy, r, true, viewLat);
+      drawMoonsLayer(moonStates, true);
       updateCoordsHint();
     }
 
@@ -1504,6 +1682,7 @@
             velLat *= 0.90;
           }
           cloudDrift = (cloudDrift + 0.04) % 360;
+          moonTime += 0.012;
           drawRealisticPlanet(worlds[index].id, rotLon, rotLat);
         }
         animFrame = requestAnimationFrame(tick);
@@ -1565,6 +1744,7 @@
         `;
         btn.addEventListener("click", () => {
           index = i;
+          selectedMoonName = null;
           rotLat = 0.08;
           showWorld();
         });
@@ -1596,8 +1776,13 @@
       } else {
         world.moons.forEach((moon) => {
           const li = document.createElement("li");
-          li.className = "moon-chip";
+          li.className = "moon-chip" + (selectedMoonName === moon.name ? " selected" : "");
           li.innerHTML = `${moon.name}<small>(${moon.note})</small>`;
+          li.title = "Haz clic para resaltar su órbita en el visor";
+          li.addEventListener("click", () => {
+            selectedMoonName = selectedMoonName === moon.name ? null : moon.name;
+            showWorld();
+          });
           moonsListEl.appendChild(li);
         });
       }
@@ -1620,6 +1805,7 @@
 
     visitBtn.addEventListener("click", () => {
       index = (index + 1) % worlds.length;
+      selectedMoonName = null;
       rotLat = 0.08;
       showWorld();
     });
