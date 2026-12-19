@@ -1,10 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello, World(s)!</title>
+  <title>¡Hola, Mundo(s)!</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
@@ -13,26 +18,93 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: #0b1021;
       color: #f4f7ff;
-      text-align: center;
       padding: 20px;
     }
 
-    main {
-      max-width: 420px;
+    .app {
+      max-width: 760px;
       width: 100%;
-      padding: 32px 24px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 20px;
+      padding: 24px;
       border-radius: 20px;
       background: #141c38;
       border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
+    .planet-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .planet-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: #d6e0fa;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .planet-item:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .planet-item.active {
+      background: rgba(124, 179, 255, 0.18);
+      border-color: #7cb3ff;
+      color: #ffffff;
+    }
+
+    .planet-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .moon-count {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #96a8d6;
+    }
+
+    .detail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 12px 16px;
+    }
+
     .planet {
       width: 120px;
       height: 120px;
-      margin: 0 auto 20px;
+      margin-bottom: 18px;
       border-radius: 50%;
       box-shadow: inset -18px -14px 28px rgba(0, 0, 0, 0.5);
-      transition: background 0.3s ease, transform 0.2s ease;
+      transition: background 0.3s ease;
     }
 
     h1 {
@@ -40,14 +112,56 @@
       font-size: 2rem;
     }
 
-    p {
-      margin: 0 0 24px;
+    .fact {
+      margin: 0 0 20px;
       color: #b7c4e6;
       line-height: 1.5;
-      min-height: 48px;
+      max-width: 400px;
     }
 
-    button {
+    .moons-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .moons-title {
+      margin: 0 0 10px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #96a8d6;
+    }
+
+    .moons-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .moon-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(124, 179, 255, 0.14);
+      border: 1px solid rgba(124, 179, 255, 0.3);
+      font-size: 0.88rem;
+      color: #eef4ff;
+    }
+
+    .no-moons {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #8f9ec4;
+    }
+
+    .visit-btn {
       border: none;
       border-radius: 999px;
       padding: 12px 24px;
@@ -58,42 +172,157 @@
       color: #081124;
     }
 
-    button:hover {
+    .visit-btn:hover {
       filter: brightness(1.08);
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .planet-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
   </style>
 </head>
+
 <body>
-  <main>
-    <div class="planet" id="planet"></div>
-    <h1 id="greeting">Hello, Earth!</h1>
-    <p id="fact"></p>
-    <button id="visit-btn" type="button">Visit Next Planet</button>
+  <main class="app">
+    <ul class="planet-list" id="planet-list" aria-label="Lista de planetas"></ul>
+
+    <section class="detail">
+      <div class="planet" id="planet"></div>
+      <h1 id="greeting">¡Hola, Tierra!</h1>
+      <p class="fact" id="fact"></p>
+
+      <div class="moons-box">
+        <h2 class="moons-title" id="moons-title">Lunas</h2>
+        <ul class="moons-list" id="moons-list"></ul>
+      </div>
+
+      <button class="visit-btn" id="visit-btn" type="button">Visitar siguiente planeta</button>
+    </section>
   </main>
 
   <script>
     const worlds = [
-      { name: "Mercury", color: "#a6a29a", fact: "The smallest planet and closest to the Sun." },
-      { name: "Venus", color: "#e3b26f", fact: "The hottest planet, wrapped in thick golden clouds." },
-      { name: "Earth", color: "#4a90e2", fact: "Our home world, covered in liquid oceans and life." },
-      { name: "Mars", color: "#d65a3c", fact: "The Red Planet, home to the tallest volcano in the solar system." },
-      { name: "Jupiter", color: "#d8a47f", fact: "The largest planet, famous for its Great Red Spot." },
-      { name: "Saturn", color: "#e5cb8b", fact: "A gas giant known for its dazzling icy rings." },
-      { name: "Uranus", color: "#7ad7e0", fact: "An ice giant that rotates almost completely on its side." },
-      { name: "Neptune", color: "#3b66d4", fact: "The farthest major planet, swept by supersonic winds." }
+      {
+        name: "Mercurio",
+        color: "#a6a29a",
+        fact: "El planeta más pequeño y el más cercano al Sol.",
+        totalMoons: 0,
+        moons: []
+      },
+      {
+        name: "Venus",
+        color: "#e3b26f",
+        fact: "El planeta más caliente, envuelto en densas nubes doradas.",
+        totalMoons: 0,
+        moons: []
+      },
+      {
+        name: "Tierra",
+        color: "#4a90e2",
+        fact: "Nuestro hogar, cubierto de océanos líquidos y vida.",
+        totalMoons: 1,
+        moons: ["Luna"]
+      },
+      {
+        name: "Marte",
+        color: "#d65a3c",
+        fact: "El planeta rojo, hogar del volcán más alto del sistema solar.",
+        totalMoons: 2,
+        moons: ["Fobos", "Deimos"]
+      },
+      {
+        name: "Júpiter",
+        color: "#d8a47f",
+        fact: "El planeta más grande, famoso por su Gran Mancha Roja.",
+        totalMoons: 95,
+        moons: ["Ío", "Europa", "Ganimedes", "Calisto"]
+      },
+      {
+        name: "Saturno",
+        color: "#e5cb8b",
+        fact: "Un gigante gaseoso conocido por sus deslumbrantes anillos de hielo.",
+        totalMoons: 146,
+        moons: ["Titán", "Encélado", "Mimas", "Rea", "Tetis"]
+      },
+      {
+        name: "Urano",
+        color: "#7ad7e0",
+        fact: "Un gigante helado que gira casi completamente de lado.",
+        totalMoons: 28,
+        moons: ["Titania", "Oberón", "Umbriel", "Ariel", "Miranda"]
+      },
+      {
+        name: "Neptuno",
+        color: "#3b66d4",
+        fact: "El planeta principal más lejano, azotado por vientos supersónicos.",
+        totalMoons: 16,
+        moons: ["Tritón", "Proteo", "Nereida"]
+      }
     ];
 
-    let index = 2; // Start on Earth
+    let index = 2; // Empezar en la Tierra
+    const listEl = document.getElementById("planet-list");
     const planetEl = document.getElementById("planet");
     const greetingEl = document.getElementById("greeting");
     const factEl = document.getElementById("fact");
+    const moonsTitleEl = document.getElementById("moons-title");
+    const moonsListEl = document.getElementById("moons-list");
     const btnEl = document.getElementById("visit-btn");
+
+    function renderList() {
+      listEl.innerHTML = "";
+      worlds.forEach((world, i) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "planet-item" + (i === index ? " active" : "");
+        btn.innerHTML = `
+          <span class="planet-label">
+            <span class="dot" style="background: ${world.color}"></span>
+            <span>${world.name}</span>
+          </span>
+          <span class="moon-count">${world.totalMoons}</span>
+        `;
+        btn.addEventListener("click", () => {
+          index = i;
+          showWorld();
+        });
+        li.appendChild(btn);
+        listEl.appendChild(li);
+      });
+    }
 
     function showWorld() {
       const world = worlds[index];
       planetEl.style.background = world.color;
-      greetingEl.textContent = `Hello, ${world.name}!`;
+      greetingEl.textContent = `¡Hola, ${world.name}!`;
       factEl.textContent = world.fact;
+
+      moonsTitleEl.textContent =
+        world.totalMoons > world.moons.length
+          ? `Lunas principales (${world.totalMoons} en total)`
+          : `Lunas (${world.totalMoons})`;
+
+      moonsListEl.innerHTML = "";
+      if (world.moons.length === 0) {
+        moonsListEl.innerHTML = '<li class="no-moons">No tiene lunas conocidas.</li>';
+      } else {
+        world.moons.forEach((moon) => {
+          const li = document.createElement("li");
+          li.className = "moon-chip";
+          li.textContent = moon;
+          moonsListEl.appendChild(li);
+        });
+      }
+
+      renderList();
     }
 
     btnEl.addEventListener("click", () => {
@@ -104,4 +333,5 @@
     showWorld();
   </script>
 </body>
+
 </html>
